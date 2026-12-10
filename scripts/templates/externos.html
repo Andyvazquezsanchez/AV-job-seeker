@@ -32,6 +32,7 @@
   .answers { font-size:13px; color:var(--muted); margin:6px 0 0; padding-left:18px; }
   .q { margin-top:8px; } .q label { display:block; font-size:14px; margin-bottom:3px; }
   .q input, .q select { width:100%; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--text); font:inherit; font-size:14px; }
+  input.note { width:100%; margin-top:8px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--text); font:inherit; font-size:14px; }
   textarea.note { width:100%; min-height:44px; margin-top:8px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--text); font:inherit; font-size:14px; }
   .reasons { font-size:14px; margin:4px 0 0; }
   .empty { color:var(--muted); padding:12px 0; }
@@ -104,6 +105,36 @@ function btn(label, action, id, primary) {
   return b;
 }
 
+// Discarding asks for an optional reason; it shows as "Motivo" in Descartados.
+function discardBtn(id, box) {
+  const b = el("button", "b", "Descartar");
+  b.onclick = () => {
+    if (box.querySelector(".why")) return;
+    b.disabled = true;
+    const why = el("div", "why");
+    const inp = el("input", "note"); inp.type = "text"; inp.maxLength = 300;
+    inp.placeholder = "Motivo (opcional): por ejemplo, sueldo bajo o rubro que no me interesa";
+    const row = el("div", "acts"); row.style.justifyContent = "flex-start"; row.style.marginTop = "6px";
+    const ok = el("button", "b primary", "Descartar");
+    const no = el("button", "b", "Cancelar");
+    const send = async () => {
+      ok.disabled = true;
+      try {
+        await api("/api/externos", { id, action: "descartar", note: inp.value.trim() });
+        $("msg").textContent = "Descartado."; $("msg").className = "ok"; await load();
+      } catch (e) { $("msg").textContent = e.message; $("msg").className = "err"; ok.disabled = false; }
+    };
+    ok.onclick = send;
+    no.onclick = () => { why.remove(); b.disabled = false; };
+    inp.onkeydown = (e) => { if (e.key === "Enter") send(); else if (e.key === "Escape") no.onclick(); };
+    row.appendChild(ok); row.appendChild(no);
+    why.appendChild(inp); why.appendChild(row);
+    box.appendChild(why);
+    inp.focus();
+  };
+  return b;
+}
+
 function render() {
   const tabs = $("tabs"); tabs.textContent = "";
   TABS.forEach(([k, label, sts]) => {
@@ -145,7 +176,7 @@ function render() {
       if (!PORTALS.includes(j.source)) acts.appendChild(btn("Para el agente", "agente", j.id, true));
       acts.appendChild(btn("Me postulé yo", "yo", j.id, PORTALS.includes(j.source)));
       acts.appendChild(aiHelp(j.id));
-      acts.appendChild(btn("Descartar", "descartar", j.id));
+      acts.appendChild(discardBtn(j.id, info));
     } else if (j.status === "para el agente") {
       acts.appendChild(btn("Me postulé yo", "yo", j.id));
       acts.appendChild(btn("Volver a Para elegir", "volver", j.id));
