@@ -139,14 +139,15 @@ Hay tres formas de arrancar, y se pueden combinar:
 | Antigüedad máxima del aviso en LinkedIn | Último día, últimos 2 o 3 días, semana o mes | |
 | Antigüedad máxima de los avisos de Computrabajo, Bumeran y ZonaJobs | Igual que la de LinkedIn; vacío = la de LinkedIn | Las páginas de empresas no se filtran por antigüedad |
 | Ubicación de búsqueda | País o ciudad | `Argentina` |
-| Lugares aceptados para avisos presenciales o híbridos | Uno por línea. Un aviso presencial o híbrido pasa solo si su lugar (lo que está antes de la primera coma) coincide con alguno. Los remotos pasan siempre | `buenos aires`, `caba`, `san isidro` |
+| Lugares aceptados para avisos presenciales o híbridos | Uno por línea. Un aviso presencial o híbrido pasa solo si su lugar (lo que está antes de la primera coma) coincide con alguno. Los remotos pasan si no nombran un país, si nombran tu país (el de "Ubicación de búsqueda") o uno de tus lugares, o si son para Latinoamérica o todo el mundo: "Estados Unidos (En remoto)" se descarta porque es remoto solo desde allá | `buenos aires`, `caba`, `san isidro` |
 | Palabras del título que solo valen en puestos senior | Un aviso con esas palabras pasa solo si el título también dice Senior o Sr (Semi Senior y Ssr no cuentan) | `analista`, `analyst` |
 | Salario mínimo en USD / en pesos | Bruto por mes. Si el aviso publica un salario y su máximo queda debajo, se descarta. Si no publica salario, no se descarta. Un salario anual se divide por 12; uno por hora se multiplica por 160 | `2000` |
 | Afinidad mínima para postular (opcional) | De 0 a 100. Los avisos con menos no se postulan. Vacío o 0: no filtra | `55` |
 | Páginas de empleo de empresas (opcional) | Direcciones de Greenhouse, Lever o Ashby de empresas que te interesan, una por línea (sección 8, "Otras fuentes de avisos") | `https://jobs.lever.co/empresa` |
 | Otros portales donde buscar (opcional) | computrabajo, bumeran, zonajobs. Vacío = los tres | `computrabajo` |
+| Búsquedas en Computrabajo, Bumeran y ZonaJobs (opcional) | Lo que escribirías en el buscador de esos sitios, una por línea; con 4 o 5 alcanza. Vacío: tus primeros puestos objetivo, sin repetir variantes (rr hh y rrhh) ni traducciones | `recursos humanos`, `reclutador`, `selección` |
 
-**Cómo compara las palabras.** Todos los filtros (puestos, palabras y frases a evitar, solo senior, empresas a evitar, lugares y avisos a los que ya te postulaste) y el buscador de Seguimiento comparan como lo haría una persona:
+**Cómo compara las palabras.** Todos los filtros (puestos, palabras a evitar, solo senior, empresas a evitar, lugares y avisos a los que ya te postulaste) y el buscador de Seguimiento comparan como lo haría una persona:
 
 - Sin diferencia por mayúsculas, tildes o puntuación: `selección` encuentra `SELECCION` y `rrhh` encuentra `RR.HH.`.
 - Singular y plural, masculino y femenino: `analista` encuentra `Analistas`; `coordinador`, `Coordinadora`.
@@ -156,7 +157,8 @@ Hay tres formas de arrancar, y se pueden combinar:
 - En tus **puestos objetivo** también cuentan las traducciones: `RRHH` encuentra `HR`, `reclutador` encuentra `Recruiter`, `adquisición de talento` encuentra `Talent Acquisition`. En las listas que descartan o restringen (palabras y frases que descartan, solo senior, empresas, lugares) cada idioma va por separado, porque a veces se descarta una palabra en un idioma y en el otro no: `ventas` no descarta `Sales`.
 - Un error de tipeo: una letra distinta en palabras de cinco letras o más y dos en las de diez o más (`Reclutamineto` encuentra `Reclutamiento`). Las palabras cortas, los números, la primera letra y la última tienen que coincidir, así `Jr` nunca pasa por `Sr` ni `Trainee` por `Trainer`.
 - Siguen siendo palabras completas: `people` no coincide con `Peoplesoft`.
-- **Entre comillas, tal cual.** Si querés que una entrada se compare como la escribiste, sin variantes ni equivalencias, ponela entre comillas: `"liquidacion de sueldos"` ya no descarta un aviso que dice "Payroll". Mayúsculas, tildes y puntuación siguen sin importar.
+- **Las frases que descartan por descripción van tal cual.** Solo dan igual las mayúsculas, las tildes, el plural y el femenino; las palabras de enlace cuentan y no se usan equivalencias. En un texto largo, `desarrollo de negocios` no tiene que atrapar "el desarrollo del negocio", ni `liquidación de sueldos` cualquier mención de "payroll".
+- **Entre comillas, tal cual.** Si querés que una entrada se compare como la escribiste, sin variantes ni equivalencias, ponela entre comillas: en "Palabras que descartan", `"pasante"` descarta "Pasante" pero no "Practicante". Mayúsculas, tildes y puntuación siguen sin importar.
 
 Por eso conviene revisar la simulación después de cargar tus puestos: si algún aviso pasa y no debería, sumá la palabra a "Palabras que descartan"; si alguno se descarta de más, poné esa entrada entre comillas.
 
@@ -362,7 +364,7 @@ Simulación: me postularía a estos 4 (no envié nada):
 ...
 ```
 
-La simulación abre cada aviso (sin tocar nada) para aplicar los mismos controles que una postulación real: si ya te postulaste, empresas y frases a evitar, qué CV usaría y la afinidad. Usala para ajustar puestos objetivo y palabras a evitar antes de postular en serio.
+La simulación abre cada aviso (sin tocar nada) para aplicar los mismos controles que una postulación real: si ya te postulaste, si tiene el botón de Solicitud sencilla, empresas y frases a evitar, qué CV usaría y la afinidad. Usala para ajustar puestos objetivo y palabras a evitar antes de postular en serio.
 
 ### Afinidad, palabras clave y CV adaptado
 
@@ -390,7 +392,7 @@ En **Configuración > Qué buscás** podés poner una **afinidad mínima** (por 
 Además de LinkedIn, en **Avisos para revisar** hay dos botones que suman avisos a la misma lista. Ninguno se postula: vos elegís qué hacer con cada aviso.
 
 - **Buscar en páginas de empresas.** Lee los avisos publicados en las páginas de empleo de las empresas que cargaste en Configuración ("Páginas de empleo de empresas"), si usan **Greenhouse**, **Lever** o **Ashby**. Lo reconocés por la dirección: `boards.greenhouse.io/empresa`, `jobs.lever.co/empresa` o `jobs.ashbyhq.com/empresa`. Usa los datos públicos que esas plataformas ofrecen para armar páginas de empleo: no abre el navegador ni necesita cuenta. Aplica tus filtros (puestos, empresas a evitar, frases a evitar, afinidad mínima) y deja pasar los avisos remotos sin otro país, los de tu país, los de Latinoamérica y los de tus lugares aceptados. La corrida automática también los revisa todos los días. Estos avisos se pueden pasar al agente.
-- **Buscar en Computrabajo, Bumeran y ZonaJobs.** Busca tus primeros cuatro puestos objetivo en esos sitios con la ventana de Chrome del programa, con pausas, como lo haría una persona. Lee la descripción de los primeros 12 avisos nuevos para calcular la afinidad. Si un sitio pide una verificación, frena en ese sitio. Solo trae avisos con la antigüedad que elegiste para estos portales en Configuración, y no trae los que ya figuran en tu seguimiento o en tu planilla (también las filas que tienen el portal como empresa, con la empresa real entre paréntesis: "Analista (Acme)"). Si iniciás sesión en el sitio dentro de la ventana de Chrome del programa, tampoco trae los que el sitio marca como "Ya aplicaste" o "Postulado". En estos portales te postulás vos con tu cuenta de cada sitio: abrí el aviso, postulate y tocá **Me postulé yo**. No se pueden pasar al agente.
+- **Buscar en Computrabajo, Bumeran y ZonaJobs.** Busca lo que pusiste en "Búsquedas en Computrabajo, Bumeran y ZonaJobs" (si está vacío, tus primeros cuatro puestos objetivo, sin variantes ni traducciones repetidas) en esos sitios con la ventana de Chrome del programa, con pausas, como lo haría una persona. Lee la descripción de los primeros 12 avisos nuevos para calcular la afinidad. Si un sitio pide una verificación, frena en ese sitio. Solo trae avisos con la antigüedad que elegiste para estos portales en Configuración, y no trae los que ya figuran en tu seguimiento o en tu planilla (también las filas que tienen el portal como empresa, con la empresa real entre paréntesis: "Analista (Acme)"). Si iniciás sesión en el sitio dentro de la ventana de Chrome del programa, tampoco trae los que el sitio marca como "Ya aplicaste" o "Postulado". En estos portales te postulás vos con tu cuenta de cada sitio: abrí el aviso, postulate y tocá **Me postulé yo**. No se pueden pasar al agente.
 
 El filtro **Origen** de Avisos para revisar separa LinkedIn, páginas de empresas y otros portales.
 
@@ -401,12 +403,13 @@ Botón **Postular ahora**, con tres cantidades: cuántas postulaciones en Linked
 | Resultado | Significado |
 |---|---|
 | ENVIADA | Enviada, registrada y anotada en el registro |
-| SALTEADA | Fuera de objetivo, empresa a evitar, frase excluida o ya postulada |
+| SALTEADA | Fuera de objetivo, empresa a evitar, frase excluida o ya postulada. No ocupa lugar: sigue con el próximo aviso de la lista, hasta abrir tres veces la cantidad pedida |
+| SIN BOTÓN DE SOLICITUD SENCILLA | El aviso ya no tiene Solicitud sencilla. Tampoco ocupa lugar |
 | FALTAN RESPUESTAS | Faltaba una respuesta. No se envió. La pregunta quedó pendiente |
 | AVISO DE LINKEDIN | LinkedIn mostró un captcha, una verificación, un aviso de restricción o el límite diario. Se detiene y pone la pausa de seguridad (sección 9) |
 | NO SE ENVIÓ POR EL CV | No pudo elegir ni subir el CV que corresponde, o en la pantalla final figuraba otro. Al lado dice el motivo |
 
-Entre una postulación y la siguiente hay pausas de 25 a 80 segundos, a propósito. Si está fuera del horario configurado o ya se llegó al tope del día, avisa y no hace nada.
+Después de cada formulario hay pausas de 25 a 80 segundos, a propósito; entre avisos que solo abrió y salteó, unos segundos. Si está fuera del horario configurado o ya se llegó al tope del día, avisa y no hace nada.
 
 ### Postulación automática (opcional)
 
@@ -428,7 +431,7 @@ Cuando un formulario pregunta algo que no tenías cargado, la pregunta aparece e
 
 ### Seguimiento
 
-Pestaña **Seguimiento** (siempre con la barra de arriba para volver al Panel). Tiene cuatro vistas: **Resumen** (números, embudo, novedades de Gmail, lo que conviene seguir y lo que requiere tu atención), **Tablero** (una columna por etapa, con scroll propio y "Ver más"), **Lista** (tabla ordenable, también por afinidad, de a 25, 50 o 100 por página) y **Números** (ver abajo). Los filtros (búsqueda, etapa, período y origen) valen para todas. Para cambiar la etapa de una postulación, arrastrá la tarjeta a otra columna en Tablero o elegila en la fila de la Lista; durante unos segundos podés tocar **Deshacer**. Para llevarte todo a Excel: paso 7, **Exportar**, "Postulaciones (.csv)".
+Pestaña **Seguimiento** (siempre con la barra de arriba para volver al Panel). Tiene cuatro vistas: **Resumen** (números, embudo, novedades de Gmail, lo que conviene seguir y lo que requiere tu atención), **Tablero** (una columna por etapa, con scroll propio y "Ver más"), **Lista** (tabla ordenable, también por afinidad, de a 25, 50 o 100 por página) y **Números** (ver abajo). Los filtros (búsqueda, etapa, período y origen) valen para todas. El período puede ser el último día, los últimos 2, 7, 30 o 90 días, o todo. Para cambiar la etapa de una postulación, arrastrá la tarjeta a otra columna en Tablero o elegila en la fila de la Lista; durante unos segundos podés tocar **Deshacer**. Para llevarte todo a Excel: paso 7, **Exportar**, "Postulaciones (.csv)".
 
 Tocá el nombre de una empresa (en cualquier vista) para abrir el **detalle**: movimientos de etapa, seguimiento, preparación de la entrevista, afinidad y palabras clave.
 
@@ -502,7 +505,7 @@ Aprobás en el chat con el agente ("aprobá la 12, rechazá la 13") y recién ah
 En cada simulación y en cada postulación, el programa también busca los avisos que tienen el botón "Solicitar" (los que llevan al sitio de la empresa) y les aplica tus filtros. Los ves en la pestaña **Avisos para revisar** del panel:
 
 - **Para elegir:** pasaron todos tus filtros. Los que dicen "sin revisar la descripción" pasaron título, empresa, lugar y salario; la próxima corrida lee la descripción y, si no pasa, los descarta sola (revisa hasta 10 por corrida).
-- En cada uno: **Abrir aviso** (lo abre en LinkedIn), **Para el agente**, **Me postulé yo** (queda registrado en Seguimiento y en tu CSV, y no vuelve a aparecer) o **Descartar**.
+- En cada uno: **Abrir aviso** (lo abre en LinkedIn), **Para el agente**, **Me postulé yo** (queda registrado en Seguimiento y en tu CSV, y no vuelve a aparecer) o **Descartar**. Al descartar podés escribir un motivo (opcional, Enter para confirmar); queda como "Motivo" en la pestaña Descartados.
 - **Para el agente:** al tocarlo, el agente de Claude arranca en ese momento (o apenas termine la tarea en curso) y trabaja los avisos de a uno: entra al aviso, revisa la descripción, pasa al sitio de la empresa y sigue la regla de arriba (envía solo en los casos simples; en los demás deja todo preparado "en cola"). El avance se ve en el Panel, en Actividad. Si una pregunta del formulario no tiene respuesta tuya, no la inventa: la deja en Preguntas pendientes y el aviso en cola.
 - **Esperan tu aprobación:** las que el agente dejó preparadas sin enviar, con el motivo (primera vez en ese sistema, texto libre, preguntas sin responder, etc.) y lo que completó. **Aprobar y enviar** hace que el agente vuelva a abrir el formulario y la envíe; podés dejarle una nota con un cambio antes. **Rechazar** la descarta. Si falló el envío, queda con **Reintentar envío**.
 - Requisito: Claude Code instalado en la computadora y con la sesión iniciada una vez (el panel avisa si no lo encuentra). El agente solo puede usar los comandos del programa; no puede tocar otros archivos ni otras páginas por su cuenta.
@@ -554,6 +557,8 @@ No hay nada específico de una profesión o un país: los puestos, las palabras 
 | "Falta instalar el programa" | Ejecutar `Instalar.bat` |
 | El panel dice "No autorizado" | Recargar la página (F5). La clave cambia cada vez que se abre el programa |
 | El panel dice que se perdió la conexión | Se cerró la ventana negra. Abrir de nuevo el acceso directo |
+| Trae avisos de otro país | Con `Argentina` en "Ubicación de búsqueda" la búsqueda usa el código de ubicación de LinkedIn para Argentina. Con otra ubicación, si la mayoría de los avisos son de otro lugar, la corrida lo avisa: probá con el nombre del país solo |
+| Postula a muy pocos avisos | Abrí `datos\ultimas-corridas.log` con el Bloc de notas: ahí queda lo que hizo cada corrida y, por cada aviso descartado, el motivo. Lo más común: antigüedad en "Último día", una frase de descripción demasiado general o "solo senior" con palabras muy amplias |
 | "No encontré Google Chrome" | Instalar Chrome desde https://www.google.com/chrome |
 | "LinkedIn no tiene la sesión iniciada" | Botón 2 del panel, iniciar sesión en la ventana que se abre |
 | "Fuera de horario" o "Tope del día alcanzado" | Ajustarlos en Configuración, Ritmo y límites |

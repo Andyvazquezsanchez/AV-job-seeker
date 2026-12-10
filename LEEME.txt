@@ -45,6 +45,73 @@ Opcional: para que un agente de IA se postule en esos sitios, hace falta
 Claude Code. Como instalarlo esta en la guia completa, capitulo 13.
 
 
+NUEVO EN LA VERSION 1.3.6
+-------------------------
+
+- El boton "Postular ahora" del panel ahora es verde, mas grande y su
+  paso queda destacado, para que se vea a primera vista.
+
+NUEVO EN LA VERSION 1.3.5
+-------------------------
+
+- Seguimiento: el filtro de periodo suma "Ultimo dia" y "Ultimos 2
+  dias".
+- Avisos para revisar: al tocar Descartar podes escribir un motivo
+  (opcional). Queda como "Motivo" en la pestana Descartados.
+
+NUEVO EN LA VERSION 1.3.4
+-------------------------
+
+- Arreglo: en una postulacion real, los avisos que se salteaban al
+  abrirlos (ya postulado, sin boton de Solicitud sencilla, frase de la
+  descripcion) ocupaban lugar y la corrida terminaba con menos envios de
+  los pedidos. Ahora sigue con el proximo aviso, igual que la simulacion,
+  y entre avisos salteados espera unos segundos en vez de 25 a 80.
+- La simulacion tambien avisa cuando un aviso ya no tiene Solicitud
+  sencilla, como pasaria en una postulacion real.
+- Palabras clave mas limpias: ya no cuentan textos de la pagina
+  ("Acerca del empleo"), frases de reclutamiento ("We're hiring"),
+  ciudades ni anos de experiencia (esos se miden aparte).
+- Nuevo en Configuracion: "Busquedas en Computrabajo, Bumeran y
+  ZonaJobs". Si queda vacio, usa tus primeros puestos objetivo sin
+  repetir variantes ("rr hh" y "rrhh") ni traducciones.
+- La busqueda en portales dice que palabras a evitar descartaron mas
+  avisos.
+- Con "Buenos Aires", "CABA" u otra ciudad sin pais, la busqueda de
+  LinkedIn usa tu pais (el de tus datos personales) si es Argentina.
+- Si se corta la conexion al abrir una pagina, reintenta una vez.
+
+NUEVO EN LA VERSION 1.3.3
+-------------------------
+
+- Arreglo: con "Argentina" como ubicacion de busqueda, LinkedIn traia
+  sobre todo avisos de Estados Unidos y casi todos se descartaban. Ahora
+  la busqueda usa el codigo de ubicacion de LinkedIn para Argentina y
+  trae avisos de aca.
+- Si la mayoria de los avisos que trae LinkedIn son de otro lugar, la
+  corrida lo avisa al final de la lista de descartados.
+- Arreglo: las copias de la pagina de resultados que guardan las
+  simulaciones (datos\diagnostico-busqueda-N.html) quedaban vacias en
+  paginas grandes.
+
+NUEVO EN LA VERSION 1.3.2
+-------------------------
+
+- Arreglo: las frases que descartan por descripcion se comparan tal cual
+  (sin importar mayusculas, tildes ni plural). En la 1.3 tomaban
+  equivalencias y salteaban palabras de enlace, y descartaban avisos de
+  mas: "desarrollo de negocios" atrapaba "el desarrollo del negocio" y
+  "liquidacion de sueldos" atrapaba cualquier mencion de "payroll".
+- Cada corrida queda guardada en datos\ultimas-corridas.log, con el
+  motivo de cada aviso descartado.
+
+NUEVO EN LA VERSION 1.3.1
+-------------------------
+
+- Los avisos remotos de otro pais se descartan: "Estados Unidos (En
+  remoto)" es remoto solo desde alla. Pasan los de tu pais, los de
+  Latinoamerica o todo el mundo y los que no nombran pais.
+
 NUEVO EN LA VERSION 1.3
 -----------------------
 

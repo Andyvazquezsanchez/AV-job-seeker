@@ -26,6 +26,39 @@ Gratis para uso personal.
 - **Lee las novedades de tu Gmail** (solo la lista de correos) y te sugiere cambios de etapa: un rechazo, una invitación a entrevista. Los aplicás vos.
 - **Puede trabajar en automático** los días y horarios que elijas, con un tope diario.
 
+### Novedades de la versión 1.3.6
+
+- El botón "Postular ahora" del panel ahora es verde, más grande y su paso queda destacado.
+
+### Novedades de la versión 1.3.5
+
+- Seguimiento: el filtro de período suma "Último día" y "Últimos 2 días".
+- Avisos para revisar: al descartar podés escribir un motivo (opcional), que queda en la pestaña Descartados.
+
+### Novedades de la versión 1.3.4
+
+- Arreglo: en una postulación real, los avisos que se salteaban al abrirlos (ya postulado, sin botón de Solicitud sencilla, frase de la descripción) ocupaban lugar y la corrida terminaba con menos envíos de los pedidos. Ahora sigue con el próximo aviso, igual que la simulación.
+- La simulación también avisa cuando un aviso ya no tiene Solicitud sencilla.
+- Palabras clave más limpias: ya no cuentan textos de la página, frases de reclutamiento, ciudades ni años de experiencia.
+- Nuevo en Configuración: "Búsquedas en Computrabajo, Bumeran y ZonaJobs". Vacío usa tus primeros puestos objetivo sin repetir variantes ni traducciones.
+- La búsqueda en portales muestra qué palabras a evitar descartaron más avisos.
+- Con una ciudad sin país ("CABA", "Córdoba"), la búsqueda de LinkedIn usa tu país si es Argentina. Si se corta la conexión al abrir una página, reintenta una vez.
+
+### Novedades de la versión 1.3.3
+
+- Arreglo: con "Argentina" como ubicación de búsqueda, LinkedIn traía sobre todo avisos de Estados Unidos y casi todos se descartaban. Ahora la búsqueda usa el código de ubicación de LinkedIn para Argentina y trae avisos de acá.
+- Si la mayoría de los avisos que trae LinkedIn son de otro lugar, la corrida lo avisa.
+- Arreglo: las copias de la página de resultados que guardan las simulaciones quedaban vacías en páginas grandes.
+
+### Novedades de la versión 1.3.2
+
+- Arreglo: las frases que descartan por descripción se comparan tal cual (sin importar mayúsculas, tildes ni plural). En la 1.3 descartaban avisos de más: "desarrollo de negocios" atrapaba "el desarrollo del negocio" y "liquidación de sueldos" atrapaba cualquier mención de "payroll".
+- Cada corrida queda guardada en `datos\ultimas-corridas.log`, con el motivo de cada aviso descartado.
+
+### Novedades de la versión 1.3.1
+
+- Los avisos remotos de otro país se descartan: "Estados Unidos (En remoto)" es remoto solo desde allá. Pasan los de tu país, los de Latinoamérica o todo el mundo y los que no nombran país.
+
 ### Novedades de la versión 1.3
 
 - Vista simple para empezar: arriba a la derecha del panel elegís "Simple" (los pasos básicos, guiados) o "Avanzada" (todas las opciones). En Configuración, la simple muestra primero lo básico.
