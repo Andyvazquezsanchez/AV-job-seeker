@@ -56,9 +56,11 @@ function reasonText(reason) {
   if (r.startsWith('avoid:')) return `el título contiene "${rest}"`;
   if (r.startsWith('not_senior:')) return `"${rest}" solo vale en puestos senior`;
   if (r.startsWith('location:')) return `presencial o híbrido fuera de tus lugares: ${rest}`;
+  if (r.startsWith('remote_other_country:')) return `remoto solo para otro país: ${rest}`;
   if (r === 'off_target_title') return 'el título no coincide con tus puestos objetivo';
   if (r === 'no_target_titles_configured') return 'no hay puestos objetivo cargados';
   if (r.startsWith('low_fit')) return `afinidad ${rest}/100, por debajo de tu mínimo`;
+  if (r === 'no_button') return 'el aviso ya no tiene Solicitud sencilla';
   if (r === 'db_unavailable') return 'la base de datos no respondió y no se pudo confirmar si ya te postulaste: queda para la próxima';
   return r;
 }
@@ -110,6 +112,7 @@ function cli(args, timeout = 30000) {
       encoding: 'utf-8',
       timeout,
       cwd: process.cwd(),
+      maxBuffer: 64 * 1024 * 1024,
     });
   } catch (e) {
     return e.stdout || e.message;
@@ -141,7 +144,7 @@ function cliArgs(argv, timeout = 30000) {
   try {
     const wrapper = require('path').resolve(__dirname, '../.agents/skills/browser-automation/scripts/browser.js');
     const sessionArgs = SESSION !== 'default' ? ['--session', SESSION] : [];
-    return execFileSync(process.execPath, [wrapper, 'exec', ...sessionArgs, ...argv], { encoding: 'utf-8', timeout, cwd: process.cwd() });
+    return execFileSync(process.execPath, [wrapper, 'exec', ...sessionArgs, ...argv], { encoding: 'utf-8', timeout, cwd: process.cwd(), maxBuffer: 64 * 1024 * 1024 });
   } catch (e) {
     return e.stdout || e.message;
   }
@@ -437,13 +440,13 @@ function collectExternal({ searches, location, userData, posted, expFilter, quie
   let found = [];
   searches.forEach((q, i) => {
     sleep(3000 + Math.floor(Math.random() * 4000));
-    goto(jobFilter.buildSearchUrl({ keywords: q, location, prefs: userData.prefs, posted, easyApply: false }) + expFilter);
+    goto(jobFilter.buildSearchUrl({ keywords: q, location, prefs: userData.prefs, posted, easyApply: false, country: (userData.personal || {}).country }) + expFilter);
     waitFor(`document.querySelectorAll(${JSON.stringify(CARD_SEL)}).length > 0`, { timeout: 15000, session: SESSION });
     sleep(1500);
     { const sign = warningSign(''); if (sign) stopForSign(sign, { where: 'durante una búsqueda', jsonOutput: false, results: [] }); }
     loadAllCards();
     const got = uniqueJobs(findEasyApplyJobsFromDOM()).filter((j) => !j.easyApply);
-    say(`  Búsqueda ${i + 1} de ${searches.length}: ${got.length} sin solicitud sencilla`);
+    say(`  Búsqueda ${i + 1} de ${searches.length}: ${got.length} ${got.length === 1 ? 'aviso' : 'avisos'} sin solicitud sencilla`);
     found = found.concat(got);
   });
   // New jobs that pass the quick filters, plus the ones left "sin revisar" by an earlier run.
@@ -452,7 +455,7 @@ function collectExternal({ searches, location, userData, posted, expFilter, quie
     if (ext.has(j)) continue;
     let c = jobFilter.checkTitle(j.role || '', userData.prefs, userData.profile);
     if (c.pass) c = jobFilter.checkCompany(j.company, userData.prefs);
-    if (c.pass) c = jobFilter.checkLocation(j.location, userData.prefs);
+    if (c.pass) c = jobFilter.checkLocation(j.location, userData.prefs, (userData.personal || {}).country);
     if (c.pass) { const k = alreadyKnown(j); if (k) c = { pass: false, reason: k }; }
     if (c.pass) c = jobFilter.checkSalary(j, userData.prefs);
     if (c.pass) pool.push(j);
@@ -497,7 +500,8 @@ let SAVE_JOB_PAGES = false;
 function saveSearchPage(n) {
   try {
     const html = evalJSON('(function(){ return JSON.stringify(document.documentElement.outerHTML.slice(0, 4000000)); })()', { session: SESSION });
-    if (typeof html !== 'string' || !html) return null;
+    // Only a real page is kept (an error message is not a copy of the page).
+    if (typeof html !== 'string' || !/<(html|body)[\s>]/i.test(html)) return null;
     const fs = require('fs'); const path = require('path');
     const dir = path.join(__dirname, '..', 'datos');
     fs.mkdirSync(dir, { recursive: true });
@@ -559,7 +563,7 @@ function screenJob(job, userData) {
   }
   const comp = jobFilter.checkCompany(job.company, userData.prefs);
   if (!comp.pass) return { skip: true, reason: comp.reason };
-  const lc0 = jobFilter.checkLocation(job.location, userData.prefs);
+  const lc0 = jobFilter.checkLocation(job.location, userData.prefs, (userData.personal || {}).country);
   if (!lc0.pass) return { skip: true, reason: lc0.reason };
   const d = evalJSON(`(function(){
     let el = document.querySelector('#job-details, .jobs-description__content, .jobs-box__html-content, .jobs-description, [class*="jobs-description"]');
@@ -585,7 +589,7 @@ function screenJob(job, userData) {
   if (d && d.location) job.location = [job.location, d.location].filter(Boolean).join(' | ');
   if (d && Array.isArray(d.salary) && d.salary.length) job.salary = [...new Set([...(job.salary || []), ...d.salary])];
   if (!lc0.reason.startsWith('place') && lc0.reason !== 'remote' && d && d.location) {
-    const lc1 = jobFilter.checkLocation(d.location, userData.prefs);
+    const lc1 = jobFilter.checkLocation(d.location, userData.prefs, (userData.personal || {}).country);
     if (!lc1.pass) return { skip: true, reason: lc1.reason };
   }
   const check = jobFilter.checkDescription(d && d.text, userData.prefs);
@@ -1890,7 +1894,7 @@ function main() {
     expFilter = '&f_E=2%2C3%2C4'; // Entry + Associate + Mid-Senior
   }
   // Work mode and recency come from the user's preferences (see lib/job-filter.js).
-  const searchUrl = jobFilter.buildSearchUrl({ keywords, location, prefs: userData.prefs, posted }) + expFilter;
+  const searchUrl = jobFilter.buildSearchUrl({ keywords, location, prefs: userData.prefs, posted, country: (userData.personal || {}).country }) + expFilter;
 
   // Load auth state to maintain LinkedIn session
   // Skipped: state-load hangs in current agent-browser version.
@@ -1974,7 +1978,7 @@ function main() {
 
   let found = [];
   searches.forEach((q, i) => {
-    const url = jobFilter.buildSearchUrl({ keywords: q, location, prefs: userData.prefs, posted }) + expFilter;
+    const url = jobFilter.buildSearchUrl({ keywords: q, location, prefs: userData.prefs, posted, country: (userData.personal || {}).country }) + expFilter;
     if (!jsonOutput) process.stdout.write(`\nBúsqueda ${i + 1} de ${searches.length}: ${q}\n`);
     if (i > 0) sleep(3000 + Math.floor(Math.random() * 4000));
     goto(url);
@@ -1987,7 +1991,7 @@ function main() {
     let got = uniqueJobs(findEasyApplyJobsFromDOM());
     // Fallback to snapshot parsing if DOM extraction failed
     if (got.length === 0) got = uniqueJobs(findEasyApplyJobs(snapshot()));
-    if (!jsonOutput) console.log(`  ${got.length} avisos con solicitud sencilla`);
+    if (!jsonOutput) console.log(`  ${got.length} ${got.length === 1 ? 'aviso' : 'avisos'} con solicitud sencilla`);
     // Simulations keep a copy of each results page (in datos/) so a change in LinkedIn can be checked.
     if (got.length === 0 || dryRun) {
       const file = saveSearchPage(i + 1);
@@ -2010,7 +2014,7 @@ function main() {
   for (const j of jobs) {
     let check = jobFilter.checkTitle(j.role || '', userData.prefs, userData.profile);
     if (check.pass) { const cc = jobFilter.checkCompany(j.company, userData.prefs); if (!cc.pass) check = cc; }
-    if (check.pass) { const lc = jobFilter.checkLocation(j.location, userData.prefs); if (!lc.pass) check = lc; }
+    if (check.pass) { const lc = jobFilter.checkLocation(j.location, userData.prefs, (userData.personal || {}).country); if (!lc.pass) check = lc; }
     if (check.pass) { const known = alreadyKnown(j); if (known) check = { pass: false, reason: known }; }
     if (check.pass) { const pay = jobFilter.checkSalary(j, userData.prefs); if (!pay.pass) check = pay; }
     if (check.pass) matching.push(j);
@@ -2019,11 +2023,16 @@ function main() {
   if (!jsonOutput && skipped.length) {
     console.log(`\nDescartados por tus filtros o porque ya te postulaste (${skipped.length}):`);
     skipped.forEach((j) => console.log(`  - ${j.role} en ${j.company} [${reasonText(j.reason)}]`));
+    // Most of what LinkedIn brought is from somewhere else: the search location is not working.
+    const away = skipped.filter((j) => /^(location:|remote_other_country:)/.test(String(j.reason))).length;
+    if (jobs.length >= 10 && away >= jobs.length * 0.6) console.log(`\nOjo: ${away} de ${jobs.length} avisos que trajo LinkedIn son de otro lugar. Revisá "Ubicación de búsqueda" en Configuración y avisame si sigue pasando.`);
   }
 
-  // Limit to maxJobs
-  // Random order, so runs do not always start with the same search results
-  const jobsToProcess = shuffle(matching).slice(0, maxJobs);
+  // Random order, so runs do not always start with the same search results. A job that turns out
+  // to be skipped when opened (already applied, no Easy Apply button, its description) does not use
+  // up a place: the next one is tried, up to three pages per place (the same rule as the simulation).
+  const jobsToProcess = shuffle(matching);
+  const maxOpened = maxJobs * 3;
 
   if (dryRun) {
     // Open each job page (nothing is clicked or sent) to apply the same checks as a
@@ -2044,6 +2053,11 @@ function main() {
         leftOut.push({ ...j, reason: 'already_applied: LinkedIn la marca como enviada' });
         continue;
       }
+      // Same check as a real run: without the button there is nothing to send.
+      if (!/(?:button|link) "(?:Solicitud sencilla|Easy Apply)[^"]*" \[ref=/.test(pre)) {
+        leftOut.push({ ...j, reason: 'no_button' });
+        continue;
+      }
       const sc = screenJob(j, userData);
       if (sc.skip) { leftOut.push({ ...j, reason: sc.reason }); continue; }
       const w = cvChoice.chooseCv({ title: j.role, description: j.description, location: j.location }, cvSettings(userData));
@@ -2058,7 +2072,7 @@ function main() {
         console.log(`\nAl abrir los avisos descarté ${leftOut.length}:`);
         leftOut.forEach((j) => console.log(`  - ${j.role} en ${j.company} [${reasonText(j.reason)}]`));
       }
-      console.log(`\nSimulación: me postularía a estos ${would.length} (no envié nada):\n`);
+      console.log(would.length ? `\nSimulación: me postularía a ${would.length === 1 ? 'este aviso' : `estos ${would.length} avisos`} (no envié nada):\n` : '\nSimulación: no me postularía a ninguno de estos avisos.');
       would.forEach((j, i) => {
         console.log(`${i + 1}. ${j.role} en ${j.company}`);
         console.log(`   CV: ${j.cv || 'el que LinkedIn tenga marcado'} (${j.cv_reason})`);
@@ -2074,7 +2088,11 @@ function main() {
 
   // Apply to each job
   const results = [];
+  let sent = 0;
+  let opened = 0;
   for (const job of jobsToProcess) {
+    if (sent >= maxJobs || opened >= maxOpened) break;
+    opened++;
     process.stdout.write(`Postulando a ${job.role} en ${job.company}... `);
 
     // Navigate directly to the job URL (more reliable than clicking title in search results)
@@ -2099,6 +2117,7 @@ function main() {
     if (preSnap.includes('Solicitud enviada') || preSnap.includes('Application sent') || preSnap.includes('application was sent')) {
       console.log('YA POSTULADO: lo salteo');
       results.push({ ...job, status: 'already_applied' });
+      sleep(2000 + Math.floor(Math.random() * 3000));
       continue;
     }
 
@@ -2120,6 +2139,7 @@ function main() {
     if (!easyApplyRef) {
       console.log('SIN BOTÓN DE SOLICITUD SENCILLA');
       results.push({ ...job, status: 'no_button' });
+      sleep(2000 + Math.floor(Math.random() * 3000));
       continue;
     }
 
@@ -2133,6 +2153,7 @@ function main() {
       case 'applied':
         console.log('ENVIADA');
         recordApplied(job, 'must');
+        sent++;
         break;
       case 'needs_answers':
         console.log(`FALTAN RESPUESTAS (${result.questions.length}): no se envió; quedaron como preguntas pendientes`);
@@ -2154,13 +2175,16 @@ function main() {
       break;
     }
 
-    // Variable pause between applications (25-80 s, with a longer break every 4-7)
-    if (jobsToProcess.indexOf(job) < jobsToProcess.length - 1) {
+    // Skipped when opened: a short pause and the next one.
+    if (screen.skip) { sleep(2000 + Math.floor(Math.random() * 3000)); continue; }
+    // Variable pause after filling a form (25-80 s, with a longer break every 4-7)
+    if (sent < maxJobs && opened < maxOpened && opened < jobsToProcess.length) {
       const waitMs = betweenApplications();
       console.log(`  (pausa de ${Math.round(waitMs / 1000)} s antes de la siguiente)`);
       sleepSync(waitMs);
     }
   }
+  const notTried = Math.max(0, jobsToProcess.length - opened);
 
   if (userData.prefs.collect_external !== false) {
     try { collectExternal({ searches, location, userData, posted, expFilter, quiet: jsonOutput }); } catch (e) { if (!jsonOutput) console.log(`  No pude revisar los avisos externos: ${e.message}`); }
@@ -2168,12 +2192,14 @@ function main() {
 
   // Summary
   const applied = results.filter((r) => r.status === 'applied').length;
-  const failed = results.filter((r) => r.status !== 'applied').length;
+  const passed = results.filter((r) => ['already_applied', 'no_button', 'skipped'].includes(r.status)).length;
+  const failed = results.length - applied - passed;
 
   if (jsonOutput) {
     console.log(JSON.stringify(results, null, 2));
   } else {
-    console.log(`\nResumen: ${applied} enviadas, ${failed} sin enviar, ${skipped.length} descartadas por filtros`);
+    console.log(`\nResumen: ${applied} enviadas, ${failed} sin enviar, ${passed} salteadas al abrir el aviso, ${skipped.length} descartadas por filtros`
+      + (notTried && sent >= maxJobs ? `; ${notTried} quedaron para otra corrida` : ''));
   }
 
   process.exit(0);

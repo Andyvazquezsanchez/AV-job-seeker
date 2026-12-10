@@ -546,7 +546,9 @@ function main() {
           } catch { /* the CSV is optional */ }
         });
       }
-      const saved = ext.mark(item.id, to, to === 'postulado' ? 'te postulaste vos' : to === 'descartado' ? 'lo descartaste vos' : undefined);
+      // An optional reason typed when discarding is kept as the note ("Motivo" in Descartados).
+      const why = String(body.note || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+      const saved = ext.mark(item.id, to, to === 'postulado' ? 'te postulaste vos' : to === 'descartado' ? (why ? `${why} (lo descartaste vos)` : 'lo descartaste vos') : undefined);
       // Sending a job to the agent starts it (or queues it right after the task in progress).
       const agent = to === 'para el agente' ? jobs.startAgent() : null;
       return { ok: true, item: saved, agent };

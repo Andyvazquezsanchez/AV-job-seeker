@@ -50,7 +50,9 @@ function boardsOf(d) {
   const { d, apps } = info;
   const boards = boardsOf(d);
   if (!boards.length) {
-    say('No hay páginas de empleo de empresas cargadas. Sumalas en Configuración, "Páginas de empleo de empresas" (direcciones de Greenhouse, Lever o Ashby).');
+    const typed = (d.job_preferences || {}).ats_boards;
+    if (Array.isArray(typed) && typed.length) say('Ninguna de tus páginas de empleo de empresas es de Greenhouse, Lever o Ashby, que son las que el programa puede leer. Las demás abrilas vos desde el navegador.');
+    else say('No hay páginas de empleo de empresas cargadas. Sumalas en Configuración, "Páginas de empleo de empresas" (direcciones de Greenhouse, Lever o Ashby).');
     say('Avisos nuevos para revisar: 0');
     return;
   }

@@ -6,7 +6,8 @@
  * revisar". It never applies: on these sites the user applies with their own account.
  *
  * Sites: Configuración > "Otros portales donde buscar" (job_preferences.other_portals);
- * empty = the three. Titles: the first four target titles.
+ * empty = the three. Searches: job_preferences.portal_queries, or else the first four target titles without
+ * spelling variants or translations of one already chosen (lib/portales.js searchTerms).
  * Recency: job_preferences.portals_posted_within, or else the LinkedIn posted_within; it goes in
  * the site's search address and the date on each card is checked too.
  * Already applied: the tracking records (lib/portales.js alreadyApplied) and, when the user is
@@ -39,7 +40,7 @@ const clean = (u) => String(u || '').split('?')[0].replace(/\/+$/, '');
   });
   const prefs = d.job_preferences || {};
   const profile = d.profile || {};
-  const titles = jobFilter.targetTitles(prefs, profile).slice(0, 4);
+  const titles = portales.searchTerms(prefs, jobFilter.targetTitles(prefs, profile));
   if (!titles.length) { say('Primero cargá tus puestos objetivo en Configuración.'); say('Avisos nuevos para revisar: 0'); return; }
   const sites = (Array.isArray(prefs.other_portals) && prefs.other_portals.length ? prefs.other_portals : portales.ALL).filter((s) => portales.SITES[s]);
   const user = { prefs, profile, formAnswers: d.form_answers || {}, cvText: typeof d.cv_text === 'string' ? d.cv_text : '' };
@@ -54,6 +55,9 @@ const clean = (u) => String(u || '').split('?')[0].replace(/\/+$/, '');
   const found = new Map();
   const why = {};
   const count = (k) => { why[k] = (why[k] || 0) + 1; };
+  // Titles left out for a word to avoid, by word, so the user can see which ones weigh the most.
+  const avoided = {};
+  const offTarget = [];
   let opened = 0;
   for (const site of sites) {
     let blocked = false;
@@ -75,7 +79,7 @@ const clean = (u) => String(u || '').split('?')[0].replace(/\/+$/, '');
         found.set(key, { url: j.url, role: j.title, ...card, applied: portales.appliedInCard(j.lines), source: portales.sourceOf(j.url) || site });
         n++;
       }
-      say(`${portales.SITES[site].label}, "${title}": ${n} avisos en la página.`);
+      say(`${portales.SITES[site].label}, "${title}": ${n} ${n === 1 ? 'aviso nuevo' : 'avisos nuevos'} en la página.`);
     }
   }
   if (!opened) { say('No pude abrir Chrome. Verificá que Google Chrome esté instalado y volvé a intentar.'); process.exit(2); }
@@ -86,9 +90,14 @@ const clean = (u) => String(u || '').split('?')[0].replace(/\/+$/, '');
     const age = portales.ageDays(j.posted);
     if (age !== null && age > days) { count('antigüedad'); continue; }
     if (j.applied) { count('ya postulado en el sitio'); continue; }
-    if (!j.role || !jobFilter.checkTitle(j.role, prefs, profile).pass) { count('puesto'); continue; }
+    const tc = j.role ? jobFilter.checkTitle(j.role, prefs, profile) : { pass: false, reason: 'off_target_title' };
+    if (!tc.pass) {
+      const w = /^(avoid|not_senior):(.+)$/.exec(tc.reason || '');
+      if (w) { count('palabras a evitar en el título'); avoided[w[2]] = (avoided[w[2]] || 0) + 1; } else { count('puesto'); if (j.role) offTarget.push(j.role); }
+      continue;
+    }
     if (j.company && !jobFilter.checkCompany(j.company, prefs).pass) { count('empresa'); continue; }
-    if (j.location && !jobFilter.checkLocation(j.location, prefs).pass) { count('lugar'); continue; }
+    if (j.location && !jobFilter.checkLocation(j.location, prefs, (d.personal_info || {}).country).pass) { count('lugar'); continue; }
     if (ext.has({ url: j.url }) || appUrls.has(clean(j.url)) || portales.alreadyApplied(j, apps)) { count('ya conocido'); continue; }
     candidates.push(j);
   }
@@ -120,6 +129,11 @@ const clean = (u) => String(u || '').split('?')[0].replace(/\/+$/, '');
   }
   const left = Object.entries(why).map(([k, n]) => `${n} por ${k}`).join(', ');
   say(`Revisé ${found.size} avisos en ${sites.map((s) => portales.SITES[s].label).join(', ')}.${left ? ` Descartados: ${left}.` : ''}`);
+  const top = Object.entries(avoided).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  if (top.length) say(`Palabras a evitar que más descartaron: ${top.map(([w, n]) => `"${w}" ${n}`).join(', ')}.`);
+  // A few titles that did not match any target title, to spot one worth adding.
+  const sample = [...new Set(offTarget.map((t) => t.replace(/\s+/g, ' ').trim()))].slice(0, 6);
+  if (sample.length) say(`Algunos puestos que no coinciden con tus puestos objetivo: ${sample.map((t) => `"${t.slice(0, 60)}"`).join(', ')}.`);
   if (candidates.length > MAX_DESC && !capped) say(`Leí la descripción de los primeros ${MAX_DESC}; el resto quedó sin afinidad (abrilos para leerlos).`);
   if (capped) say(`Llegué al tope de ${MAX_NEW} avisos nuevos que pediste; el resto puede aparecer en la próxima búsqueda.`);
   say(`Avisos nuevos para revisar: ${added}`);
