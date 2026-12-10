@@ -132,6 +132,41 @@ describe('filters use it', () => {
     expect(jf.checkLocation('Mar del Plata, Buenos Aires', { onsite_places: ['La Plata'] }).pass).toBe(false);
   });
 
+  it('description phrases are literal: no equivalents, linking words count', () => {
+    const p = { description_avoid: ['desarrollo de negocios', 'liquidacion de sueldos', 'venta de servicios', 'lead generation'] };
+    expect(jf.checkDescription('Vas a acompañar el desarrollo del negocio en la región.', p).pass).toBe(true);
+    expect(jf.checkDescription('Coordinar con Payroll las novedades del mes.', p).pass).toBe(true);
+    expect(jf.checkDescription('Gestión de nómina y beneficios.', p).pass).toBe(true);
+    expect(jf.checkDescription('Brindar soporte a la venta del servicio.', p).pass).toBe(true);
+    expect(jf.checkDescription('You will lead the generation of insights.', p).pass).toBe(true);
+    expect(jf.checkDescription('Experiencia en LIQUIDACIÓN DE SUELDOS.', p).reason).toBe('description_avoid:liquidacion de sueldos');
+    expect(jf.checkDescription('Desarrollo de negocio B2B.', p).reason).toBe('description_avoid:desarrollo de negocios');
+  });
+
+  it('LinkedIn search for Argentina carries its geoId', () => {
+    expect(jf.buildSearchUrl({ keywords: 'HRBP', location: 'Argentina' })).toContain('geoId=100446943');
+    expect(jf.buildSearchUrl({ keywords: 'HRBP', location: 'argentina' })).toContain('geoId=100446943');
+    expect(jf.buildSearchUrl({ keywords: 'HRBP', location: 'Chile' })).not.toContain('geoId');
+  });
+
+  it('remote jobs only from the user\'s country or region', () => {
+    const pr = { location: 'Argentina', onsite_places: ['buenos aires', 'caba'] };
+    expect(jf.checkLocation('Estados Unidos (En remoto)', pr, 'Argentina').reason).toBe('remote_other_country:Estados Unidos (En remoto)');
+    expect(jf.checkLocation('United States (Remote)', pr).pass).toBe(false);
+    expect(jf.checkLocation('Austin, TX (Remote)', pr).pass).toBe(false);
+    expect(jf.checkLocation('México (En remoto)', pr).pass).toBe(false);
+    expect(jf.checkLocation('Argentina (En remoto)', pr).pass).toBe(true);
+    expect(jf.checkLocation('Buenos Aires (En remoto)', pr).pass).toBe(true);
+    expect(jf.checkLocation('Rosario (En remoto)', pr).pass).toBe(true);
+    expect(jf.checkLocation('Remoto', pr).pass).toBe(true);
+    expect(jf.checkLocation('LATAM (Remote)', pr).pass).toBe(true);
+    expect(jf.checkLocation('Remote, US or LATAM', pr).pass).toBe(true);
+    // The user's country from personal_info counts too; nothing known: it passes.
+    expect(jf.checkLocation('Argentina (En remoto)', {}, 'Argentina').pass).toBe(true);
+    expect(jf.checkLocation('Estados Unidos (En remoto)', {}, 'Argentina').pass).toBe(false);
+    expect(jf.checkLocation('Estados Unidos (En remoto)', {}).pass).toBe(true);
+  });
+
   it('jobs already applied to', () => {
     expect(match.findMatch({ company: 'Acme S.A.', role: 'HRBP Senior' }, [{ company: 'ACME', role: 'HR Business Partner Sr' }]).kind).toBe('same');
     expect(match.findMatch({ company: 'Initech', role: 'Generalista RRHH' }, [{ company: 'Initech', role: 'Generalista de Recursos Humanos' }]).kind).toBe('same');
