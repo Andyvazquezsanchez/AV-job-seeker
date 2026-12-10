@@ -102,6 +102,8 @@ function ab(args, { input } = {}) {
     env: env(), encoding: 'utf8',
     stdio: ['pipe', 'pipe', 'pipe'],
     input,
+    // Page copies can be several MB; the 1 MB default ends in ENOBUFS.
+    maxBuffer: 64 * 1024 * 1024,
   });
   if (r.error) fail(`agent-browser spawn failed: ${r.error.message}\nInstall: npm install -g agent-browser`);
   if (r.stderr) process.stderr.write(r.stderr);
