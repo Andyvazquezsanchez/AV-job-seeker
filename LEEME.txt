@@ -45,6 +45,25 @@ Opcional: para que un agente de IA se postule en esos sitios, hace falta
 Claude Code. Como instalarlo esta en la guia completa, capitulo 13.
 
 
+NUEVO EN LA VERSION 1.4.0
+-------------------------
+
+- Panel mas simple: arriba ves tu avance en los primeros pasos y el
+  siguiente paso con un solo boton. "Para hacer" junta lo que espera
+  tu respuesta. Los pasos ya hechos quedan resumidos en una linea.
+- Al terminar una simulacion o una postulacion, una linea dice el
+  resultado antes del detalle.
+- Botones principales destacados en todas las pantallas, y la vista
+  Simple o Avanzada tambien se cambia desde Configuracion.
+- Configuracion avisa si tenes cambios sin guardar (y Ctrl+S guarda).
+- Arreglo: si LinkedIn tiene varias copias de un CV con el mismo
+  nombre, ya no frena la postulacion: usa la mas nueva, que LinkedIn
+  muestra primero.
+- Si un formulario no avanza, el aviso lo explica en castellano y
+  guarda una copia de la pagina para revisarla.
+- Arreglo: el chat de LinkedIn ("Escribe un mensaje...") ya no aparece
+  como pregunta pendiente de un formulario.
+
 NUEVO EN LA VERSION 1.3.6
 -------------------------
 

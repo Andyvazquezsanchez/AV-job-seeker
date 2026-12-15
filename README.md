@@ -26,6 +26,15 @@ Gratis para uso personal.
 - **Lee las novedades de tu Gmail** (solo la lista de correos) y te sugiere cambios de etapa: un rechazo, una invitación a entrevista. Los aplicás vos.
 - **Puede trabajar en automático** los días y horarios que elijas, con un tope diario.
 
+### Novedades de la versión 1.4.0
+
+- Panel más simple para empezar: arriba ves tu avance en los primeros pasos y el siguiente paso con un solo botón. "Para hacer" junta lo que espera tu respuesta y los pasos ya hechos quedan resumidos.
+- Al terminar una simulación o una postulación, una línea dice el resultado antes del detalle.
+- Botones principales destacados en todas las pantallas. La vista Simple o Avanzada también se cambia desde Configuración, que ahora avisa si tenés cambios sin guardar (Ctrl+S guarda).
+- Arreglo: si LinkedIn tiene varias copias de un CV con el mismo nombre, usa la más nueva en lugar de frenar.
+- Si un formulario no avanza, el aviso lo explica y guarda una copia de la página.
+- El chat de LinkedIn ya no aparece como pregunta pendiente de un formulario.
+
 ### Novedades de la versión 1.3.6
 
 - El botón "Postular ahora" del panel ahora es verde, más grande y su paso queda destacado.

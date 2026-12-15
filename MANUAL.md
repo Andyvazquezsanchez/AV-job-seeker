@@ -97,7 +97,7 @@ Como almacenamiento principal, no conviene: Google Sheets obliga a crear credenc
 
 ## 4. El panel
 
-El panel se abre en tu navegador (dirección `http://localhost:7531`) y solo funciona desde tu computadora. Arriba muestra el estado: si tus datos están cargados, si encontró Chrome, si tu planilla está conectada, cuántas preguntas esperan respuesta y cuántas postulaciones van hoy respecto del tope.
+El panel se abre en tu navegador (dirección `http://localhost:7531`) y solo funciona desde tu computadora. Arriba muestra tu avance en los cuatro primeros pasos (tus datos, LinkedIn, simulación y postulación) y el siguiente paso con un solo botón para hacerlo. Debajo, **Para hacer** junta lo que solo podés resolver vos: preguntas de formularios, postulaciones que esperan tu aprobación, avisos para elegir y novedades de Gmail. En la vista avanzada, **Estado del programa** muestra además la base de datos, Chrome, Claude Code, tu planilla y el tope de hoy. Los pasos ya hechos quedan resumidos en una línea con su botón, por si querés repetirlos.
 
 **Vista simple y vista avanzada.** Arriba a la derecha elegís la vista; queda guardada. La **simple** es para empezar: muestra solo los pasos básicos (contar quién sos con tu CV y unas preguntas, iniciar sesión en LinkedIn, simular y postular), una casilla para traer también avisos de Computrabajo, Bumeran y ZonaJobs, y consejos para que la búsqueda rinda más. En Configuración muestra primero "Lo básico" y deja el resto en "Opciones avanzadas". La **avanzada** muestra todo: postulación automática, planilla, exportar, las tres cantidades de "Postular ahora" y cada opción de Configuración. Si todavía no cargaste tus puestos, el panel arranca en la vista simple; si ya los tenías, en la avanzada.
 
@@ -111,7 +111,7 @@ El panel se abre en tu navegador (dirección `http://localhost:7531`) y solo fun
 | 6. Leer planilla ahora (opcional) | Solo si llevás tu propio Excel o CSV: lo lee para no repetir avisos (sección 7) |
 | 7. Exportar (opcional) | Descarga tu configuración (`perfil.json`) o todas las postulaciones (`postulaciones.csv`) |
 
-Abajo, en **Actividad**, se ve en vivo lo que está haciendo, con un botón **Detener**. Las pestañas de arriba llevan a **Configuración** y a **Seguimiento** (un tablero con tus postulaciones por etapa).
+Abajo, en **Actividad**, se ve en vivo lo que está haciendo, con un botón **Detener**. Al terminar una simulación o una postulación, arriba del detalle aparece una línea con el resultado (cuántas se enviaron o a cuántos avisos se postularía). Las pestañas de arriba llevan a **Configuración** y a **Seguimiento** (un tablero con tus postulaciones por etapa).
 
 Orden recomendado la primera vez: 1, 2, 3. Mirá bien el resultado de la simulación, ajustá los filtros y recién después usá el 4 con pocas postulaciones.
 
