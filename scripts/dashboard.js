@@ -108,6 +108,11 @@ function fitUi() {
   return _fitUi;
 }
 
+// Shared styles for every page (scripts/templates/ui.css), read on each request like the pages.
+function uiCss() {
+  try { return fs.readFileSync(path.join(REPO_ROOT, 'scripts', 'templates', 'ui.css'), 'utf8').replace(/<\/style/gi, ''); } catch { return ''; }
+}
+
 // Follow-up reminders (lib/followup.js): the user made one, postponed it or turned it off.
 async function setFollowup(id, action, days) {
   const client = await getDb();
@@ -377,6 +382,14 @@ function main() {
         today: gate ? { allowed: gate.allowed, message: gate.message, cap: finite(gate.cap), done: gate.done, remaining: finite(gate.remaining) } : null,
         pause,
         job: jobs.status(1e9),
+        // First steps for the progress at the top of the panel. Someone with applications already
+        // recorded (from the program or a spreadsheet) has gone through them before.
+        steps: (() => {
+          const p = jobs.progress();
+          const old = info.counts.total > 0;
+          return { datos: info.data !== null && Array.isArray(settings.target_titles) && settings.target_titles.length > 0,
+            linkedin: !!p.login || old, simular: !!p.simulate || old, postular: !!p.apply || old };
+        })(),
       };
     },
 
@@ -671,7 +684,8 @@ function main() {
     const page = PAGES[url.pathname];
     if (page) {
       const html = fs.readFileSync(path.join(REPO_ROOT, 'scripts', 'templates', page), 'utf8').split('__CONFIG_TOKEN__').join(TOKEN)
-        .split('/*__FIT_UI__*/').join(fitUi());
+        .split('/*__FIT_UI__*/').join(fitUi())
+        .split('/*__UI_CSS__*/').join(uiCss());
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(html);
       return;

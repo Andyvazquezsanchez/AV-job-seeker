@@ -71,7 +71,8 @@ function dbg(text) { if (!QUIET) process.stdout.write(text); }
 let UNANSWERED = [];
 let CTX = { answers: {}, personal: {}, profile: {} };
 // Labels that are page controls, not form questions (LinkedIn's search box, for one).
-const NOT_A_QUESTION = /^(buscar|search|busca|búsqueda|busqueda|search by title, skill, or company)$/i;
+// LinkedIn's chat box at the bottom of the page ("Escribe un mensaje…") is not part of the form either.
+const NOT_A_QUESTION = /^(buscar|search|busca|búsqueda|busqueda|search by title, skill, or company|escrib[eí] un mensaje[.…]*|write a message[.…]*)$/i;
 function noteUnanswered(label, type, options) {
   const q = String(label).replace(/\s+/g, ' ').trim();
   if (!q || q.length < 3 || NOT_A_QUESTION.test(q) || UNANSWERED.some((u) => A.norm(u.question) === A.norm(q))) return;
@@ -496,6 +497,7 @@ function collectExternal({ searches, location, userData, posted, expFilter, quie
 }
 
 let jobPagesSaved = 0;
+let formPagesSaved = 0;
 let SAVE_JOB_PAGES = false;
 function saveSearchPage(n) {
   try {
@@ -819,7 +821,8 @@ function cvState() {
   return r && typeof r === 'object' ? r : { root: false, step: false, upload: false, cards: [] };
 }
 
-function cvClick(file) {
+// newest: when LinkedIn keeps several copies with the same name, click the first one (LinkedIn lists the newest on top).
+function cvClick(file, newest = false) {
   return evalJSON(`(function(){ ${CV_DOM}
     const want = ${JSON.stringify(cvChoice.normName(file))};
     const norm = (t) => t.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/\\.(pdf|docx?|odt|rtf)$/i, '').replace(/[^a-z0-9]+/g, '');
@@ -828,7 +831,8 @@ function cvClick(file) {
     const exact = all.filter((c) => norm(c.name) === want);
     const others = ${JSON.stringify(((CV && CV.others) || []).map(cvChoice.normName))};
     const hit = exact.length ? exact : all.filter((c) => same(norm(c.name), want) && !others.includes(norm(c.name)));
-    if (hit.length !== 1) return JSON.stringify({ clicked: false, matches: hit.length });
+    const copies = ${newest ? 'true' : 'false'} && hit.length > 1 && hit.every((h) => norm(h.name) === norm(hit[0].name));
+    if (hit.length !== 1 && !copies) return JSON.stringify({ clicked: false, matches: hit.length });
     const c = hit[0];
     const bad = /(descarg|download|elimin|borrar|delete|remove|quitar|vista previa|preview)/i;
     if (c.radio) {
@@ -925,14 +929,20 @@ function cvStep(isReview) {
     const seen = CV.names.length ? CV.names.join(', ') : 'ninguno';
     return { stop: `no encontré el CV ${want.file} entre los guardados en LinkedIn (vi: ${seen})${want.path ? '' : ' y no hay ruta para subirlo'}` };
   }
-  if (hit.length > 1) return { stop: `hay más de un CV que coincide con ${want.file} (${hit.map((h) => h.name).join(', ')})` };
+  // Several copies with the same name: LinkedIn keeps each upload, and the newest is listed first. That one is used.
+  const copies = (h) => h.length > 1 && h.every((x) => cvChoice.normName(x.name) === cvChoice.normName(h[0].name));
+  if (hit.length > 1 && !copies(hit)) return { stop: `hay más de un CV que coincide con ${want.file} (${hit.map((h) => h.name).join(', ')})` };
+  const several = copies(hit);
   if (!hit[0].selected) {
-    cvClick(hit[0].name);
+    cvClick(hit[0].name, several);
     sleep(1200);
     st = cvState();
     hit = cvFind(st.cards, want.file);
   }
-  if (hit.length === 1 && hit[0].selected) { CV.verified = true; dbg(`[cv-ok ${hit[0].name}] `); return null; }
+  if (several && hit.length > 1 && !hit[0].selected && hit.some((h) => h.selected)) {
+    return { stop: `quedó marcada una copia anterior de ${want.file} y no pude elegir la más nueva` };
+  }
+  if (hit.length >= 1 && hit[0].selected && (hit.length === 1 || copies(hit))) { CV.verified = true; dbg(`[cv-ok ${hit[0].name}${several ? ' (la copia más nueva)' : ''}] `); return null; }
   // Selected state not visible in this layout: the review step must confirm it.
   const otherSelected = st.cards.find((c) => c.selected && !cvChoice.sameCv(c.name, want.file));
   if (otherSelected) return { stop: `no pude cambiar el CV: sigue marcado ${otherSelected.name}` };
@@ -1739,7 +1749,9 @@ function applyToJob(jobRef, userData) {
     }
   }
 
-  return { status: 'timeout', error: 'Max steps reached without submission' };
+  // A copy of the form (at most two per run) helps to see which field it could not fill.
+  const copy = formPagesSaved < 2 ? saveSearchPage(`aviso-formulario-${++formPagesSaved}`) : null;
+  return { status: 'timeout', error: `el formulario no avanzó después de ${maxSteps} pasos; seguramente tiene un campo que el programa no sabe completar${copy ? ` (copia de la página: ${copy})` : ''}` };
 }
 
 // --- Derive search keywords from DB profile ---
