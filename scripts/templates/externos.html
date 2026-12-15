@@ -38,6 +38,10 @@
   .empty { color:var(--muted); padding:12px 0; }
   #msg { min-height:20px; font-size:14px; } #msg.err { color:var(--err); } #msg.ok { color:var(--ok); }
   @media (max-width:700px) { .item { grid-template-columns:1fr; } .acts { justify-content:flex-start; } }
+  details.more { margin:4px 0 10px; } details.more > summary { cursor:pointer; color:var(--accent); font-size:13px; }
+  .empty { text-align:center; } .empty p { color:var(--muted); }
+  a.b.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+/*__UI_CSS__*/
 </style>
 </head>
 <body>
@@ -48,7 +52,8 @@
 <main>
   <section>
     <h2>Avisos para elegir</h2>
-    <p class="sub">Son los avisos de LinkedIn con botón "Solicitar" (llevan al sitio de la empresa), los de las páginas de empleo de empresas que cargaste (Greenhouse, Lever, Ashby) y los de Computrabajo, Bumeran y ZonaJobs, siempre que pasen tus filtros. Abrí el aviso, y elegí: <b>Para el agente</b> (el agente de Claude arranca en el momento y se postula en el sitio de la empresa), <b>Me postulé yo</b> (queda registrado y no vuelve a aparecer) o <b>Descartar</b>. El agente es opcional y necesita Claude Code instalado; sin él, te postulás vos desde el aviso y tocás <b>Me postulé yo</b>. Los marcados "sin revisar" pasaron el filtro de título, empresa, lugar y salario, pero todavía no se leyó la descripción: la próxima corrida la lee y, si no pasa, los descarta solo.</p>
+    <p class="sub">Avisos que pasaron tus filtros pero no se envían solos. Abrí cada uno y elegí: <b>Me postulé yo</b>, <b>Para el agente</b> o <b>Descartar</b>.</p>
+    <details class="more"><summary>Cómo funciona</summary><p class="sub">Son los avisos de LinkedIn con botón "Solicitar" (llevan al sitio de la empresa), los de las páginas de empleo de empresas que cargaste (Greenhouse, Lever, Ashby) y los de Computrabajo, Bumeran y ZonaJobs, siempre que pasen tus filtros. Abrí el aviso, y elegí: <b>Para el agente</b> (el agente de Claude arranca en el momento y se postula en el sitio de la empresa), <b>Me postulé yo</b> (queda registrado y no vuelve a aparecer) o <b>Descartar</b>. El agente es opcional y necesita Claude Code instalado; sin él, te postulás vos desde el aviso y tocás <b>Me postulé yo</b>. Los marcados "sin revisar" pasaron el filtro de título, empresa, lugar y salario, pero todavía no se leyó la descripción: la próxima corrida la lee y, si no pasa, los descarta solo.</p></details>
     <div class="finders">
       <button id="find-ats" class="b" title="Lee los avisos publicados en las páginas de empleo de las empresas que cargaste en Configuración (Greenhouse, Lever o Ashby). No usa el navegador ni se postula.">Buscar en páginas de empresas</button>
       <button id="find-portales" class="b" title="Busca tus puestos en Computrabajo, Bumeran y ZonaJobs con la ventana de Chrome del programa. No se postula: los avisos quedan acá para que elijas.">Buscar en Computrabajo, Bumeran y ZonaJobs</button>
@@ -151,7 +156,12 @@ function render() {
   const rows = items.filter((j) => sts.includes(j.status) && (!og || group(j) === og)).sort((a, b) => (byFit ? ((b.fit ? b.fit.score : -1) - (a.fit ? a.fit.score : -1)) : 0) || (b.found_at || "").localeCompare(a.found_at || ""));
   const list = $("list"); list.textContent = "";
   if (!rows.length) {
-    list.appendChild(el("p", "empty", tab === "elegir" ? "No hay avisos para elegir. Aparecen después de cada simulación o postulación." : "Nada por acá."));
+    if (tab === "elegir") {
+      const box = el("div", "empty");
+      box.appendChild(el("p", "", "No hay avisos para elegir. Aparecen después de cada simulación o postulación, o cuando buscás en otros sitios."));
+      const go = el("a", "b primary", "Ir al Panel"); go.href = "/"; box.appendChild(go);
+      list.appendChild(box);
+    } else list.appendChild(el("p", "empty", "Nada por acá."));
     return;
   }
   if (tab === "agente") list.appendChild(el("p", "sub", "El agente trabaja estos avisos de a uno; el avance se ve en el Panel, en Actividad. Los que dicen \"en cola\" ya los preparó y esperan tu aprobación."));

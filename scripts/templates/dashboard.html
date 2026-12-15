@@ -118,6 +118,8 @@
   .drow button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
   ul.hist { margin:0; padding-left:18px; font-size:13px; color:var(--muted); }
   @media (max-width:760px) { .grid2 { grid-template-columns:1fr; } .frow { grid-template-columns:110px 1fr 40px; } .hide-sm { display:none; } }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+/*__UI_CSS__*/
 </style>
 </head>
 <body>
@@ -140,7 +142,7 @@
         <button data-view="lista" role="tab">Lista</button>
         <button data-view="numeros" role="tab">Números</button>
       </div>
-      <button id="gmail" title="Lee la lista de tus correos recientes (asunto y vista previa) en la ventana de Chrome del programa y te sugiere cambios de etapa. No abre, marca ni responde ningún correo.">Buscar novedades en Gmail</button>
+      <button class="primary" id="gmail" title="Lee la lista de tus correos recientes (asunto y vista previa) en la ventana de Chrome del programa y te sugiere cambios de etapa. No abre, marca ni responde ningún correo.">Buscar novedades en Gmail</button>
       <button id="reload" title="Volver a leer los datos">Actualizar</button>
     </div>
   </div>

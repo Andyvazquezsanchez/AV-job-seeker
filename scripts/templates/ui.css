@@ -1,0 +1,38 @@
+/* Shared look for every page of the panel (inlined by scripts/dashboard.js after each page's own styles).
+   One clear main action per screen: green (.go) for the action that does the work, blue (.primary) for the
+   next step, plain buttons for the rest. */
+:root { --go:#15803d; --go-2:#1fb457; --go-glow:rgba(22,163,74,.45); --primary-bg:#1f5fbf; --focus:rgba(47,111,224,.45); }
+@media (prefers-color-scheme: dark) { :root { --primary-bg:#2f6fe0; } }
+
+/* Header: the page you are on reads as a tab. */
+header nav { gap:6px !important; flex-wrap:wrap; }
+header nav a { padding:6px 12px; border-radius:999px; text-decoration:none; color:var(--muted) !important; font-weight:500; }
+header nav a:hover { background:var(--soft, rgba(127,127,127,.12)); color:var(--text) !important; }
+header nav a.here { background:var(--soft, rgba(127,127,127,.15)); color:var(--text) !important; font-weight:600; }
+
+/* Buttons */
+button, a.btn { transition:filter .12s ease, box-shadow .12s ease, transform .05s ease; }
+button:active:not(:disabled), a.btn:active { transform:translateY(1px); }
+button:focus-visible, a.btn:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+button.primary, a.btn.primary { background:var(--primary-bg) !important; border-color:var(--primary-bg) !important; color:#fff !important; font-weight:600; }
+button.primary:hover:not(:disabled), a.btn.primary:hover { filter:brightness(1.12); }
+button.go, a.btn.go { background:linear-gradient(135deg, var(--go-2), var(--go)) !important; border:1px solid var(--go) !important; color:#fff !important; font-weight:700; text-shadow:0 1px 1px rgba(0,0,0,.25); box-shadow:0 0 0 3px rgba(34,197,94,.22), 0 6px 18px var(--go-glow); }
+button.go:hover:not(:disabled), a.btn.go:hover { filter:brightness(1.1); box-shadow:0 0 0 3px rgba(34,197,94,.3), 0 8px 22px rgba(22,163,74,.6); }
+button.big, a.btn.big { font-size:16px; padding:12px 24px; border-radius:10px; }
+button:disabled { opacity:.5; cursor:not-allowed; box-shadow:none !important; }
+
+/* Simple or advanced view, as a two-option switch. */
+.mode { display:flex; align-items:center; gap:0 !important; border:1px solid var(--line); border-radius:999px; padding:3px; background:var(--card); }
+.mode .lbl { padding:0 8px 0 6px; }
+.mode button { border:0 !important; border-radius:999px !important; padding:5px 12px !important; background:transparent; color:var(--muted); }
+.mode button.on { background:var(--primary-bg) !important; color:#fff !important; }
+
+/* Empty states and "more information" folds */
+.empty { text-align:center; padding:26px 16px !important; }
+.empty p { margin:0 0 12px; color:var(--muted); }
+details.more { margin-top:6px; }
+details.more > summary { cursor:pointer; color:var(--accent); font-size:13px; list-style:none; }
+details.more > summary::-webkit-details-marker { display:none; }
+details.more > summary::before { content:"+ "; }
+details.more[open] > summary::before { content:"− "; }
+details.more p { margin:6px 0 0; }

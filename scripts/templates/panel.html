@@ -56,15 +56,49 @@
   body.simple [data-adv] { display:none !important; } body:not(.simple) [data-simple] { display:none !important; }
   .mode { margin-left:auto; display:flex; gap:6px; align-items:center; color:var(--muted); font-size:13px; }
   .mode button { padding:4px 10px; font-size:13px; } .mode button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  /* First screen: where you are and the one thing to do next. */
+  .hero { padding:20px 22px; }
+  .hero-top { display:flex; gap:12px; align-items:baseline; justify-content:space-between; flex-wrap:wrap; }
+  .hero h2 { font-size:20px; }
+  ol.progress { list-style:none; padding:0; margin:14px 0 0; display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; counter-reset:p; }
+  ol.progress li { counter-increment:p; display:flex; gap:8px; align-items:center; font-size:14px; color:var(--muted); padding:8px 10px; border-radius:8px; background:var(--bg); border:1px solid var(--line); }
+  ol.progress li::before { content:counter(p); flex:0 0 22px; height:22px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:700; background:var(--soft); color:var(--accent); }
+  ol.progress li.done { color:var(--text); } ol.progress li.done::before { content:"✓"; background:var(--ok); color:#fff; }
+  ol.progress li.now { border-color:var(--accent); color:var(--text); font-weight:600; }
+  .next { margin-top:16px; display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:14px 16px; border-radius:10px; background:var(--soft); }
+  .next strong { font-size:16px; } .next .sub { margin-top:2px; }
+  ul.todo { list-style:none; padding:0; margin:8px 0 0; display:grid; gap:8px; }
+  ul.todo li { display:flex; gap:12px; align-items:center; justify-content:space-between; padding:10px 12px; border:1px solid var(--line); border-left:4px solid var(--warn); border-radius:8px; }
+  ul.todo li.err { border-left-color:var(--err); }
+  ul.todo li span { font-size:14px; }
+  details.sys { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 18px; margin:16px 0; }
+  details.sys summary { cursor:pointer; font-weight:600; }
+  /* Steps already done fold to one line; the next one stands out. */
+  .step.done { opacity:.75; padding:10px 18px; }
+  .step.done .num { background:var(--ok); color:#fff; font-size:0; } .step.done .num::after { content:"✓"; font-size:16px; }
+  .step.done .sub, .step.done label.n, .step.done details.more { display:none; }
+  .step.current { border:2px solid var(--accent); box-shadow:0 0 0 4px rgba(47,111,224,.12); }
+  .step.done.go { border-width:1px; box-shadow:none; }
+  /* Steps that come later wait quietly until their turn. */
+  .step.later { opacity:.6; } .step.later.go { border-width:1px; box-shadow:none; } .step.later .num { background:var(--soft); color:var(--muted); }
+  .step.later button.primary, .step.later button.go { background:transparent !important; color:var(--text) !important; border-color:var(--line) !important; box-shadow:none !important; text-shadow:none; font-weight:500; }
+  .badge-done { display:none; margin-left:8px; font-size:12px; font-weight:600; color:var(--ok); }
+  .step.done .badge-done { display:inline; }
+  .step.done button.primary, .step.done a.btn.primary { background:transparent !important; color:var(--text) !important; border-color:var(--line) !important; font-weight:500; }
+  .jobsum { margin:10px 0 0; padding:12px 14px; border-radius:8px; background:var(--soft); font-size:15px; }
+  .jobsum.ok { border-left:4px solid var(--ok); } .jobsum.warn { border-left:4px solid var(--warn); }
+  .jobsum a { margin-left:6px; }
+  @media (max-width:640px) { ol.progress { grid-template-columns:1fr 1fr; } }
   details.tips { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 18px; margin:16px 0; }
   details.tips summary { cursor:pointer; font-weight:600; } details.tips li { margin:6px 0; color:var(--text); font-size:14px; }
+/*__UI_CSS__*/
 </style>
 </head>
 <body>
 <header>
   <h1>Job Seeker</h1>
   <nav><a class="here" href="/">Panel</a><a href="/config">Configuración</a><a href="/avisos">Avisos para revisar</a><a href="/tablero">Seguimiento</a></nav>
-  <div class="mode" id="mode">Vista: <button type="button" data-mode="simple" title="Los pasos básicos, guiados">Simple</button><button type="button" data-mode="avanzado" title="Todas las opciones">Avanzada</button></div>
+  <div class="mode" id="mode"><span class="lbl">Vista</span><button type="button" data-mode="simple" title="Los pasos básicos, guiados">Simple</button><button type="button" data-mode="avanzado" title="Todas las opciones">Avanzada</button></div>
 </header>
 <main>
   <section id="pausa" hidden>
@@ -75,30 +109,43 @@
     </div>
     <button id="reanudar">Reanudar</button>
   </section>
-  <section>
-    <h2 id="hello">Estado</h2>
-    <p class="sub" id="today">Cargando...</p>
-    <ul class="checks" id="checks"></ul>
+  <section class="hero" id="hero">
+    <div class="hero-top"><h2 id="hello">Hola</h2><span class="sub" id="today">Cargando...</span></div>
+    <ol class="progress" id="progress" aria-label="Tus primeros pasos">
+      <li data-step="datos">Tus datos</li><li data-step="linkedin">LinkedIn</li><li data-step="simular">Simulación</li><li data-step="postular">Postulación</li>
+    </ol>
+    <div class="next" id="next"><div><strong id="next-title"></strong><p class="sub" id="next-text"></p></div><div class="acts" id="next-act"></div></div>
   </section>
 
+  <section id="todo" hidden>
+    <h2>Para hacer</h2>
+    <ul class="todo" id="todo-list"></ul>
+  </section>
+
+  <details class="sys" id="sys" data-adv>
+    <summary>Estado del programa</summary>
+    <ul class="checks" id="checks"></ul>
+  </details>
+
   <div class="steps">
-    <div class="step"><div class="num">1</div>
-      <div data-adv><h2>Cargar tus datos y qué buscás<span class="opt req">Necesario</span></h2><p class="sub">Lo único obligatorio es tu nombre, tu email y los puestos que buscás. Lo demás (respuestas para formularios, CV, empresas a evitar) es opcional, pero mejora los resultados. Podés usar el asistente con preguntas, pegar texto o importar archivos.</p></div>
+    <div class="step" id="step-datos"><div class="num">1</div>
+      <div data-adv><h2>Cargar tus datos y qué buscás<span class="opt req">Necesario</span><span class="badge-done">Listo</span></h2><p class="sub">Lo único obligatorio es tu nombre, tu email y los puestos que buscás. Lo demás (respuestas para formularios, CV, empresas a evitar) es opcional, pero mejora los resultados. Podés usar el asistente con preguntas, pegar texto o importar archivos.</p></div>
       <div class="acts" data-adv><a class="btn" href="/asistente">Asistente con preguntas</a><a class="btn primary" href="/config">Abrir configuración</a></div>
-      <div data-simple><h2>Contanos sobre vos<span class="opt req">Necesario</span></h2><p class="sub">Subí tu CV (PDF o Word) y respondé unas preguntas simples: qué puestos buscás, dónde y algunas respuestas que piden los formularios. Con eso el programa arma tu búsqueda. Lleva unos 5 minutos y después podés cambiar todo.</p></div>
+      <div data-simple><h2>Contanos sobre vos<span class="badge-done">Listo</span></h2><p class="sub">Subí tu CV y respondé unas preguntas simples. Lleva unos 5 minutos y después podés cambiar todo.</p></div>
       <div class="acts" data-simple><a class="btn primary" href="/asistente">Empezar con mi CV</a><a class="btn" href="/config">Ver lo que cargué</a></div></div>
 
-    <div class="step"><div class="num">2</div>
-      <div><h2>Iniciar sesión en LinkedIn<span class="opt req">Necesario</span></h2><p class="sub">Abre una ventana de Chrome propia del programa. Escribís tu contraseña ahí; el programa no la ve ni la guarda. Se hace una sola vez.</p></div>
-      <div class="acts"><button data-run="login">Iniciar sesión en LinkedIn</button></div></div>
+    <div class="step" id="step-linkedin"><div class="num">2</div>
+      <div><h2>Iniciar sesión en LinkedIn<span class="opt req" data-adv>Necesario</span><span class="badge-done">Listo</span></h2><p class="sub">Se abre una ventana de Chrome del programa y entrás a LinkedIn como siempre. Tu contraseña la escribís vos: el programa no la ve ni la guarda. Se hace una sola vez.</p></div>
+      <div class="acts"><button class="primary" data-run="login">Iniciar sesión en LinkedIn</button></div></div>
 
-    <div class="step"><div class="num">3</div>
-      <div><h2>Simular<span class="opt">Recomendado</span></h2><p class="sub">Busca avisos con tus filtros y muestra a cuáles se postularía y cuáles descarta. No envía nada. Conviene hacerlo la primera vez y cada vez que cambies tus filtros.</p></div>
+    <div class="step" id="step-simular"><div class="num">3</div>
+      <div><h2>Simular<span class="opt" data-adv>Recomendado</span><span class="badge-done">Hecho</span></h2><p class="sub">Te muestra a qué avisos se postularía y cuáles descarta, sin enviar nada. Hacelo la primera vez y cada vez que cambies tus filtros.</p></div>
       <div class="acts"><label class="n">Hasta <input class="n" id="max-sim" type="number" min="1" max="25" value="10"></label><button class="primary" data-run="simulate" data-max="max-sim">Simular</button></div></div>
 
-    <div class="step go"><div class="num">4</div>
-      <div><h2>Postular ahora</h2><p class="sub">Envía postulaciones reales a los avisos con solicitud sencilla de LinkedIn, respetando horario, tope diario y pausas. Los avisos que te mandan a la página de la empresa no se envían: quedan en "Avisos para revisar" para que los abras vos o se los pases al agente de IA. Las que tengan preguntas sin respuesta tuya tampoco se envían.<span data-adv> Si ponés un número en Computrabajo, Bumeran y ZonaJobs o en Páginas de empresas, después busca esa cantidad de avisos nuevos de cada uno y los deja en "Avisos para revisar" (0 = no buscar).</span><span data-simple> Si marcás la casilla, al terminar también busca avisos en Computrabajo, Bumeran y ZonaJobs y te los deja en "Avisos para revisar": en esos sitios te postulás vos.</span></p></div>
-      <div class="acts col"><label class="n">LinkedIn: hasta <input class="n" id="max-apply" type="number" min="1" max="25" value="5"></label><label class="n" data-simple><input type="checkbox" id="simple-portales"> También traer hasta 10 avisos de Computrabajo, Bumeran y ZonaJobs</label><label class="n" data-adv>Computrabajo, Bumeran y ZonaJobs: hasta <input class="n" id="max-portales" type="number" min="0" max="40" value="0"></label><label class="n" data-adv>Páginas de empresas: hasta <input class="n" id="max-ats" type="number" min="0" max="60" value="0"></label><div class="acts"><button class="go" id="apply">Postular ahora</button><button class="danger" id="apply-yes" hidden>Confirmar: enviar postulaciones reales</button><button id="apply-no" hidden>Cancelar</button></div></div></div>
+    <div class="step go" id="step-postular"><div class="num">4</div>
+      <div><h2>Postular ahora</h2><p class="sub">Envía postulaciones reales a los avisos de LinkedIn con Solicitud sencilla, con pausas y un tope por día.</p>
+        <details class="more"><summary>Qué pasa con el resto de los avisos</summary><p class="sub">Los avisos que te mandan a la página de la empresa no se envían: quedan en "Avisos para revisar" para que los abras vos o se los pases al agente de IA. Las que tengan preguntas sin respuesta tuya tampoco se envían: te aparecen para responderlas una sola vez.<span data-adv> Si ponés un número en Computrabajo, Bumeran y ZonaJobs o en Páginas de empresas, después busca esa cantidad de avisos nuevos de cada uno y los deja en "Avisos para revisar" (0 = no buscar).</span><span data-simple> Si marcás la casilla, al terminar también busca avisos en Computrabajo, Bumeran y ZonaJobs y te los deja en "Avisos para revisar": en esos sitios te postulás vos.</span></p></details></div>
+      <div class="acts col"><label class="n">LinkedIn: hasta <input class="n" id="max-apply" type="number" min="1" max="25" value="5"></label><label class="n" data-simple><input type="checkbox" id="simple-portales"> También traer hasta 10 avisos de Computrabajo, Bumeran y ZonaJobs</label><label class="n" data-adv>Computrabajo, Bumeran y ZonaJobs: hasta <input class="n" id="max-portales" type="number" min="0" max="40" value="0"></label><label class="n" data-adv>Páginas de empresas: hasta <input class="n" id="max-ats" type="number" min="0" max="60" value="0"></label><div class="acts"><button class="go big" id="apply">Postular ahora</button><button class="danger" id="apply-yes" hidden>Confirmar: enviar postulaciones reales</button><button id="apply-no" hidden>Cancelar</button></div></div></div>
 
     <div class="step" data-adv style="grid-template-columns:34px 1fr"><div class="num">5</div>
       <div><h2>Postulación automática<span class="opt">Opcional</span></h2>
@@ -135,6 +182,7 @@
   <section>
     <div id="jobhead"><div><h2 id="jobtitle">Actividad</h2><span id="jobstate">Sin tareas en curso.</span></div>
       <div class="acts"><button id="stop" hidden>Detener</button><button data-run="close">Cerrar la ventana de Chrome del programa</button></div></div>
+    <div id="jobsum" class="jobsum" hidden></div>
     <pre id="out" aria-live="polite"></pre>
     <p class="note">Este panel funciona solo en esta computadora. Para cerrarlo, cerrá la ventana negra que se abrió junto con él.</p>
   </section>
@@ -163,15 +211,79 @@ function check(cls, text, link) {
   return li;
 }
 
+// "Para hacer": things only the user can do, each with its button.
+function todo(text, href, label, cls) {
+  const li = document.createElement("li"); if (cls) li.className = cls;
+  const t = document.createElement("span"); t.textContent = text; li.appendChild(t);
+  if (href) { const a = document.createElement("a"); a.className = "btn primary"; a.href = href; a.textContent = label; li.appendChild(a); }
+  return li;
+}
+
+// The next of the first steps, with one button that does it.
+const STEPS = ["datos", "linkedin", "simular", "postular"];
+function heroButton(label, cls, onclick, runAction) {
+  const b = document.createElement("button"); b.className = cls; b.textContent = label; b.onclick = onclick;
+  if (runAction) b.dataset.hero = runAction;
+  b.disabled = running;
+  return b;
+}
+function renderHero(s) {
+  const old = s.applications > 0;
+  const st = s.steps || { datos: s.has_user && s.has_targets, linkedin: old, simular: old, postular: old };
+  const next = STEPS.find((k) => !st[k]) || "listo";
+  document.querySelectorAll("#progress li").forEach((li) => {
+    li.classList.toggle("done", !!st[li.dataset.step]);
+    li.classList.toggle("now", li.dataset.step === next);
+  });
+  const at = next === "listo" ? STEPS.length : STEPS.indexOf(next);
+  STEPS.forEach((k, i) => {
+    const el = $("step-" + k); if (!el) return;
+    if (k !== "postular") el.classList.toggle("done", !!st[k]);
+    el.classList.toggle("current", k === next);
+    el.classList.toggle("later", i > at && !st[k]);
+  });
+  const act = $("next-act"); act.textContent = "";
+  let title, text;
+  if (next === "datos") {
+    title = "Primero, contanos qué buscás"; text = "Subí tu CV y respondé unas preguntas. Lleva unos 5 minutos.";
+    act.appendChild(heroButton("Empezar con mi CV", "primary big", () => { location.href = "/asistente"; }));
+  } else if (next === "linkedin") {
+    title = "Conectá tu LinkedIn"; text = "Se abre una ventana de Chrome y entrás vos, como siempre. Se hace una sola vez.";
+    act.appendChild(heroButton("Iniciar sesión en LinkedIn", "primary big", () => run("login"), "login"));
+  } else if (next === "simular") {
+    title = "Probá sin enviar nada"; text = "La simulación te muestra a qué avisos se postularía y cuáles descarta.";
+    act.appendChild(heroButton("Simular ahora", "primary big", () => run("simulate", $("max-sim").value), "simulate"));
+  } else {
+    title = s.pause ? "LinkedIn está en pausa" : next === "postular" ? "Todo listo para tu primera postulación" : "Listo para postular";
+    const t = s.today;
+    text = s.pause ? "Por cuidado de tu cuenta no se envían postulaciones hasta que termine la pausa."
+      : t && t.allowed && t.remaining !== null ? (t.remaining > 0 ? "Hoy podés enviar hasta " + t.remaining + " más en LinkedIn." : "Ya llegaste al tope de hoy en LinkedIn.")
+      : t && t.message ? t.message : "Elegí cuántas y confirmá.";
+    if (!s.pause) act.appendChild(heroButton("Postular ahora", "go big", () => {
+      $("step-postular").scrollIntoView({ behavior: "smooth", block: "center" }); confirmUi(true); $("apply-yes").focus();
+    }, "apply"));
+  }
+  $("next-title").textContent = title; $("next-text").textContent = text;
+}
+
 async function status() {
   const s = await api("/api/status");
-  $("hello").textContent = s.name ? "Hola, " + s.name.split(" ")[0] : "Estado";
+  $("hello").textContent = s.name ? "Hola, " + s.name.split(" ")[0] : "Hola";
   const t = s.today;
   $("pausa").hidden = !s.pause;
   if (s.pause) $("pausa-text").textContent = s.pause.text + ". Hasta el " + new Date(s.pause.until).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
-  $("today").textContent = !s.has_user ? "Empezá por el paso 1: cargá tus datos."
-    : t && !s.pause ? t.message + (t.cap !== null && t.allowed ? "" : "") + " Postulaciones registradas en total: " + s.applications + "."
-    : "Postulaciones registradas en total: " + s.applications + ".";
+  $("today").textContent = !s.has_user ? "" : "Postulaciones registradas: " + s.applications + (t && t.cap !== null && !s.pause ? " · Hoy en LinkedIn: " + t.done + " de " + t.cap : "");
+  renderHero(s);
+  // Things to do, in both views.
+  const tl = $("todo-list"); tl.textContent = "";
+  if (!s.chrome) tl.appendChild(todo("No encontré Google Chrome: instalalo para poder postular.", null, null, "err"));
+  if (s.tracking.file && !s.tracking.exists) tl.appendChild(todo("No encuentro tu planilla de seguimiento en la ruta que cargaste.", "/config", "Revisar", "err"));
+  if (s.pending_questions) tl.appendChild(todo(s.pending_questions === 1 ? "Un formulario hizo una pregunta que todavía no respondiste." : s.pending_questions + " preguntas de formularios esperan tu respuesta.", "/config", "Responder"));
+  if (s.review_queue) tl.appendChild(todo(s.review_queue === 1 ? "Una postulación preparada espera tu aprobación." : s.review_queue + " postulaciones preparadas esperan tu aprobación.", "/avisos", "Revisar"));
+  if (s.externos && s.externos.elegir) tl.appendChild(todo(s.externos.elegir === 1 ? "Un aviso sin Solicitud sencilla espera que elijas qué hacer." : s.externos.elegir + " avisos sin Solicitud sencilla esperan que elijas qué hacer.", "/avisos", "Ver avisos"));
+  if (s.novedades) tl.appendChild(todo(s.novedades === 1 ? "Hay una novedad de tu Gmail para revisar." : s.novedades + " novedades de tu Gmail para revisar.", "/tablero", "Ver novedades"));
+  $("todo").hidden = !tl.children.length;
+  // Program status, in the advanced view.
   const ul = $("checks"); ul.textContent = "";
   ul.appendChild(check("ok", s.database.kind === "local" ? "Base de datos lista (archivo local en esta computadora)." : "Base de datos externa conectada."));
   ul.appendChild(s.has_user ? check("ok", "Tus datos están cargados.") : check("err", "Faltan tus datos.", ["/config", "Cargarlos"]));
@@ -180,11 +292,8 @@ async function status() {
   ul.appendChild(s.claude ? check("ok", "Claude Code encontrado: el agente puede postularse a los avisos externos.") : check("warn", "No encontré Claude Code: sin él, el agente no puede postularse a los avisos externos (opcional)."));
   ul.appendChild(!s.tracking.file ? check("warn", "Planilla de seguimiento sin conectar (opcional).", ["/config", "Conectarla"])
     : s.tracking.exists ? check("ok", "Planilla de seguimiento conectada.") : check("err", "No encuentro tu planilla en la ruta indicada.", ["/config", "Revisar"]));
-  ul.appendChild(s.pending_questions ? check("warn", s.pending_questions + " pregunta(s) de formularios esperan tu respuesta.", ["/config", "Responder"]) : check("ok", "Sin preguntas pendientes."));
-  if (s.externos && s.externos.elegir) ul.appendChild(check("warn", s.externos.elegir + " aviso(s) sin solicitud sencilla esperan que elijas qué hacer.", ["/avisos", "Revisarlos"]));
+  if (t && t.message) ul.appendChild(check(t.allowed ? "ok" : "warn", t.message));
   if (s.externos && s.externos.agente) ul.appendChild(check("ok", s.externos.agente + " aviso(s) en manos del agente."));
-  if (s.novedades) ul.appendChild(check("warn", s.novedades + " novedad(es) de tu Gmail para revisar.", ["/tablero", "Verlas"]));
-  if (s.review_queue) ul.appendChild(check("warn", s.review_queue + " postulación(es) preparadas esperan tu aprobación.", ["/avisos", "Revisarlas"]));
   if (s.job && s.job.id && s.job.running && !running) follow(s.job.id, 0, s.job.title);
 }
 
@@ -195,7 +304,7 @@ $("reanudar").addEventListener("click", async () => {
 
 function setRunning(on) {
   running = on;
-  document.querySelectorAll("[data-run], #apply, #sync").forEach((b) => { b.disabled = on; });
+  document.querySelectorAll("[data-run], [data-hero], #apply, #sync").forEach((b) => { b.disabled = on; });
   $("stop").hidden = !on;
 }
 
@@ -207,13 +316,31 @@ async function poll() {
     const st = $("jobstate");
     if (j.running) { st.textContent = "En curso..." + (j.partial ? " " + j.partial.slice(-80) : ""); st.className = ""; timer = setTimeout(poll, 1200); return; }
     st.textContent = j.stopped ? "Detenida." : j.exitCode === 0 ? "Terminó bien." : "Terminó con un aviso (leé el detalle abajo).";
+    summarize(out.textContent, j.exitCode === 0 && !j.stopped);
     st.className = j.stopped ? "" : j.exitCode === 0 ? "ok" : "err";
     setRunning(false); status().catch(() => {});
   } catch (e) { $("jobstate").textContent = "Se perdió la conexión con el panel. Volvé a abrirlo."; $("jobstate").className = "err"; setRunning(false); }
 }
 
+// One plain sentence with the result, above the detailed log.
+function summarize(text, ok) {
+  const box = $("jobsum"); box.textContent = ""; box.hidden = true;
+  const lines = text.split("\n");
+  const last = (re) => { for (let i = lines.length - 1; i >= 0; i--) { const m = re.exec(lines[i]); if (m) return m; } return null; };
+  let msg = null;
+  const r = last(/^Resumen: (\d+) enviadas, (\d+) sin enviar/);
+  const sim = last(/^Simulación: (?:me postularía a (este aviso|estos (\d+) avisos)|no me postularía)/);
+  if (r) msg = (+r[1] === 1 ? "Se envió 1 postulación." : "Se enviaron " + r[1] + " postulaciones.") + (+r[2] === 1 ? " 1 quedó sin enviar: el motivo está en el detalle." : +r[2] ? " " + r[2] + " quedaron sin enviar: el motivo de cada una está en el detalle." : "");
+  else if (sim) msg = !sim[1] ? "La simulación no encontró avisos para postularte. Probá ampliar tus puestos o la antigüedad de los avisos en Configuración." : "La simulación encontró " + (sim[2] ? sim[2] + " avisos" : "1 aviso") + " a los que se postularía. No se envió nada.";
+  if (!msg) return;
+  const ext = last(/Pasaron todos tus filtros (\d+)/);
+  box.appendChild(document.createTextNode(msg + (ext ? (+ext[1] === 1 ? " Además, 1 aviso quedó para que elijas." : " Además, " + ext[1] + " avisos quedaron para que elijas.") : "")));
+  if (ext) { const a = document.createElement("a"); a.href = "/avisos"; a.textContent = "Verlos"; box.appendChild(a); }
+  box.className = "jobsum " + (ok ? "ok" : "warn"); box.hidden = false;
+}
+
 function follow(id, from, title) {
-  jobId = id; seen = from; clearTimeout(timer);
+  jobId = id; seen = from; clearTimeout(timer); $("jobsum").hidden = true;
   $("jobtitle").textContent = title || "Actividad"; say(""); setRunning(true); poll();
 }
 
@@ -308,6 +435,7 @@ $("auto-log").onclick = async () => {
 // titles yet (a new user) sees the simple view and everyone else the advanced one.
 function setMode(mode) {
   document.body.classList.toggle("simple", mode === "simple");
+  $("sys").open = mode !== "simple";
   document.querySelectorAll("#mode button").forEach((b) => b.classList.toggle("on", b.dataset.mode === mode));
 }
 document.querySelectorAll("#mode button").forEach((b) => {

@@ -34,6 +34,12 @@
   .summary { font-size:14px; } .summary dt { font-weight:600; margin-top:8px; } .summary dd { margin:0 0 0 0; color:var(--muted); }
   .step { display:none; } .step.on { display:block; }
   @media (max-width:640px) { .grid2, .opts { grid-template-columns:1fr; } }
+  label.filebtn { display:inline-block; cursor:pointer; }
+  label.filebtn input { position:absolute; width:1px; height:1px; opacity:0; }
+  label.filebtn span { display:inline-block; font-weight:600; padding:10px 18px; border-radius:8px; background:var(--accent); color:#fff; }
+  label.filebtn:focus-within span { outline:3px solid rgba(47,111,224,.45); outline-offset:2px; }
+  button.go { background:linear-gradient(135deg,#1fb457,#15803d); border-color:#15803d; color:#fff; font-weight:700; }
+/*__UI_CSS__*/
 </style>
 </head>
 <body>
@@ -52,7 +58,7 @@
   <section class="step" data-title="Tu CV">
     <h2>1. Tu CV</h2>
     <p class="sub">Subí tu CV en PDF o en Word. Se lee en esta computadora: no se manda a ningún lado. Si no lo tenés a mano, podés pegar el texto o seguir con "Siguiente".</p>
-    <p><input type="file" id="cvfile" accept=".pdf,.docx,.txt,.md"></p>
+    <p><label class="filebtn"><input type="file" id="cvfile" accept=".pdf,.docx,.txt,.md"><span>Elegir mi CV (PDF o Word)</span></label> <span class="sub" id="cvname"></span></p>
     <textarea id="cv" class="big" placeholder="O pegá acá el texto de tu CV (Ctrl+V)"></textarea>
     <p class="hint">Un PDF escaneado (una foto del CV) no tiene texto para leer: en ese caso subilo en Word o pegá el texto.</p>
   </section>
@@ -193,7 +199,9 @@ function show(i) {
   $("bar").style.width = Math.round((at + 1) / steps.length * 100) + "%";
   $("count").textContent = "Paso " + (at + 1) + " de " + steps.length + ": " + steps[at].dataset.title;
   $("prev").disabled = at === 0;
-  $("next").textContent = at === steps.length - 1 ? "Guardar" : "Siguiente";
+  $("next").textContent = at === steps.length - 1 ? "Guardar mi búsqueda" : "Siguiente";
+  // The last step saves: it turns green like the other actions that do the work.
+  $("next").classList.toggle("go", at === steps.length - 1); $("next").classList.toggle("primary", at !== steps.length - 1);
   if (steps[at].dataset.title === "Puestos") renderTitles();
   if (steps[at].dataset.title === "Lo que no querés") renderAvoids();
   if (steps[at].dataset.title === "Resumen") renderSummary();
@@ -322,7 +330,7 @@ async function save() {
   try {
     const r = await api("/api/config", { settings: s });
     say("Listo, quedó guardado." + ((r.errors || []).length ? "\nAvisos: " + r.errors.join("; ") : "") + "\nSiguiente paso: en el Panel, iniciá sesión en LinkedIn y tocá Simular para ver qué elige. Todo se puede ajustar en Configuración.", "ok");
-    $("next").textContent = "Ir al Panel"; $("next").onclick = () => { location.href = "/"; };
+    $("next").textContent = "Ir al Panel"; $("next").classList.remove("go"); $("next").classList.add("primary"); $("next").onclick = () => { location.href = "/"; };
   } catch (e) { say(e.message, "err"); }
 }
 
@@ -342,6 +350,7 @@ async function readCv() {
 
 $("cvfile").onchange = async (ev) => {
   const f = ev.target.files[0]; if (!f) return;
+  $("cvname").textContent = f.name;
   const toBase64 = (buf) => { let s = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   say("Leyendo " + f.name + "...");
   try { const j = await api("/api/import", { kind: "cv", name: f.name, base64: toBase64(await f.arrayBuffer()) }); $("cv").value = j.text || ""; await readCv(); }

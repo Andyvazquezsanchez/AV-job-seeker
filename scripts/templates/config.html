@@ -39,19 +39,25 @@
   #imp { margin:10px 0 0; white-space:pre-line; color:var(--muted); } #imp.ok { color:var(--ok); } #imp.err { color:var(--err); }
   /* Simple view (lib/config ui_mode): the basics first, everything else under "Opciones avanzadas". */
   body.simple [data-adv] { display:none !important; } body:not(.simple) [data-simple] { display:none !important; }
+  .mode { margin-left:auto; display:flex; gap:6px; align-items:center; color:var(--muted); font-size:13px; }
+  .mode button { padding:4px 10px; font-size:13px; } .mode button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  #status.warn { color:#c98a00; }
+  .bar button { font-size:15px; padding:10px 20px; }
   details.adv { margin:16px 0; } details.adv > summary { cursor:pointer; font-weight:600; font-size:16px; padding:10px 0; }
+/*__UI_CSS__*/
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><h1>Job Seeker</h1><nav><a href="/">Panel</a><a class="here" href="/config">Configuración</a><a href="/avisos">Avisos para revisar</a><a href="/tablero">Seguimiento</a></nav></div>
+  <div class="top"><h1>Job Seeker</h1><nav><a href="/">Panel</a><a class="here" href="/config">Configuración</a><a href="/avisos">Avisos para revisar</a><a href="/tablero">Seguimiento</a></nav>
+    <div class="mode" id="mode"><span class="lbl">Vista</span><button type="button" data-mode="simple" title="Lo básico primero">Simple</button><button type="button" data-mode="avanzado" title="Todas las opciones">Avanzada</button></div></div>
   <p class="sub">Todo se guarda en un archivo local de esta computadora. No hace falta completar todo: lo mínimo es tu nombre, tu email y los puestos que buscás.</p>
 </header>
 <main>
 <section data-simple>
   <h2>La forma más fácil</h2>
   <p class="sub">Subí tu CV (PDF o Word) en el asistente y respondé unas preguntas: completa todo lo de abajo por vos. Acá podés revisar y corregir lo que cargaste.</p>
-  <div class="tools"><button type="button" class="primary" onclick="location.href='/asistente'">Usar el asistente con mi CV</button></div>
+  <div class="tools"><button type="button" class="primary big" onclick="location.href='/asistente'">Usar el asistente con mi CV</button></div>
 </section>
 <section data-adv>
   <h2>Cargar sin tipear</h2>
@@ -82,7 +88,7 @@
 </section>
 <div id="main"><p class="sub">Cargando...</p></div>
 </main>
-<div class="bar"><div><button class="primary" id="save">Guardar</button><span id="status"></span></div></div>
+<div class="bar"><div><button class="primary" id="save" title="Ctrl+S">Guardar cambios</button><span id="status"></span></div></div>
 <script>
 const TOKEN = "__CONFIG_TOKEN__";
 const REQUIRED = ["target_titles", "first_name", "email"];
@@ -275,8 +281,33 @@ async function load() {
   const st = j.settings || {};
   MODE = st.ui_mode || ((st.target_titles || []).length ? "avanzado" : "simple");
   document.body.classList.toggle("simple", MODE === "simple");
+  document.querySelectorAll("#mode button").forEach((b) => b.classList.toggle("on", b.dataset.mode === MODE));
   render(st);
+  setDirty(false);
 }
+// Simple or advanced view, also from here. What was typed and not saved stays on screen.
+document.querySelectorAll("#mode button").forEach((b) => {
+  b.onclick = async () => {
+    if (b.dataset.mode === MODE) return;
+    const keep = collect().settings; const wasDirty = DIRTY;
+    MODE = b.dataset.mode;
+    document.body.classList.toggle("simple", MODE === "simple");
+    document.querySelectorAll("#mode button").forEach((x) => x.classList.toggle("on", x.dataset.mode === MODE));
+    render(keep); setDirty(wasDirty);
+    try { await api("/api/config", { settings: { ui_mode: MODE } }); } catch (e) { /* stays for this visit */ }
+  };
+});
+// Changes not saved yet: the button turns green, and leaving the page asks first.
+let DIRTY = false;
+function setDirty(on) {
+  DIRTY = on;
+  const b = document.getElementById("save");
+  b.classList.toggle("go", on); b.classList.toggle("primary", !on);
+  if (on) status("Tenés cambios sin guardar.", "warn");
+}
+["input", "change"].forEach((ev) => document.getElementById("main").addEventListener(ev, () => { if (!DIRTY) setDirty(true); }));
+window.addEventListener("beforeunload", (e) => { if (DIRTY) { e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); document.getElementById("save").click(); } });
 async function api(path, body) {
   const r = await fetch(path, { method: body === undefined ? "GET" : "POST", headers: { "Content-Type": "application/json", "X-Config-Token": TOKEN }, body: body === undefined ? undefined : JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
@@ -301,7 +332,7 @@ document.getElementById("aiload").onclick = async () => {
     const r = await api("/api/ia/leer", { text: document.getElementById("aiin").value, kind: "perfil" });
     const now = collect().settings;
     const merged = Object.assign({}, now, r.settings);
-    render(merged);
+    render(merged); setDirty(true);
     const n = Object.keys(r.settings).length;
     m.textContent = "Completé " + n + " campo(s) con la respuesta de tu IA. Revisalos abajo y tocá Guardar." + (r.errors && r.errors.length ? " Avisos: " + r.errors.join("; ") : "");
     m.className = "ok";
@@ -335,6 +366,7 @@ function fill(found) {
 function report(found) {
   const { filled, kept } = fill(found);
   if (!filled.length && !kept.length) return imp("No detecté datos de contacto en ese texto.", "err");
+  if (filled.length) setDirty(true);
   imp((filled.length ? "Completé estos campos (revisalos y tocá Guardar):\n" + filled.join("\n") : "") + (kept.length ? "\n\nNo pisé lo que ya estaba cargado:\n" + kept.join("\n") : ""), "ok");
 }
 const post = async (path, body) => {
